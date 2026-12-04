@@ -14,7 +14,7 @@ module QSPI (
     input wire  [3:0]          mosi,    // SPI Master Out Slave In
     output reg  [3:0]          miso,    // SPI Master In Slave Out
 
-    input wire               rx_req,    // CPU wants to receive something via SPI
+    //input wire               rx_req,    // CPU wants to receive something via SPI
     //input wire             rx_ready,    //SPI is able to receive note: this is prolly useless ngl
     input wire               rx_ack,    //acknowledge signal to indicate that data has been received
     output reg             rx_valid,    //data valid signal to indicate that rx_data is valid
@@ -41,15 +41,24 @@ reg [3:0] rx_sync [1:0]; //MOSI BUFFER
 
 // SYNC LOGIC
 always @(posedge clk) begin
-    sclk_sync[0] <= sclk;
-    sclk_sync[1] <= sclk_sync[0];
-    sclk_sync[2] <= sclk_sync[1];
+    if (!rst_n) begin
+        sclk_sync  <= 3'b000;
+        rx_sync[0] <= 4'b0000;
+        rx_sync[1] <= 4'b0000;
+        cs_n_sync  <= 2'b11;
+    end
+    else begin
+        sclk_sync[0] <= sclk;
+        sclk_sync[1] <= sclk_sync[0];
+        sclk_sync[2] <= sclk_sync[1];
 
-    rx_sync[0] <= mosi;
-    rx_sync[1] <= rx_sync[0];
+        rx_sync[0] <= mosi;
+        rx_sync[1] <= rx_sync[0];
 
-    cs_n_sync[0] <= cs_n;
-    cs_n_sync[1] <= cs_n_sync[0];
+        cs_n_sync[0] <= cs_n;
+        cs_n_sync[1] <= cs_n_sync[0];
+    end
+
 end
 
 // SCLK EDGE
@@ -74,7 +83,7 @@ end
 
 //OUTPUTS
 assign spi_active = !cs_n_sync[1];
-assign tx_ready   = (!tx_req && !rx_flag && !tx_ack);        
+assign tx_ready = (!tx_req && !rx_flag && !tx_ack && !tx_flag);  
 
 
 // REAL LOGIC
@@ -90,8 +99,18 @@ wire sclk_rising  = sclk_posedge;
 wire sclk_falling = sclk_negedge;
 
 always @(posedge clk) begin
-    if (!rst_n) begin
-        //fill ts out later
+    if (!rst_n) begin 
+        miso         <= 4'b0000;
+        rx_valid     <= 1'b0;
+        rx_data      <= 32'h00000000;
+        rx_shift_reg <= 32'h00000000;
+        rx_counter   <= 3'd0;
+        rx_flag      <= 1'b0;
+
+        tx_ack       <= 1'b0;
+        tx_shift_reg <= 32'h00000000;
+        tx_counter   <= 3'd0;
+        tx_flag      <= 1'b0;
     end
     else begin
         //RX
@@ -105,10 +124,12 @@ always @(posedge clk) begin
         else if (!rx_valid && !tx_req && sclk_rising) begin
             rx_shift_reg <= {rx_shift_reg[27:0], rx_sync[1]};
             rx_counter   <= rx_counter + 3'd1; //increment by 1
+            rx_flag      <= 1'b1;
 
             if (rx_counter == 3'b111) begin
                 rx_data  <= {rx_shift_reg[27:0], rx_sync[1]};
                 rx_valid <= 1'b1; //set to true
+                rx_flag  <= 1'b0;
             end
         end
 
@@ -125,7 +146,7 @@ always @(posedge clk) begin
             tx_flag      <= 1'b1;
             tx_counter   <= 3'b000;
         end
-        else if (spi_active && tx_flag && sclk_rising) begin
+        else if (spi_active && tx_flag) begin
             if (sclk_rising) begin
                 if (tx_counter != 3'd7) begin
                    tx_counter <= tx_counter + 3'd1;
