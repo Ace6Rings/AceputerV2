@@ -9,9 +9,9 @@ module sram_wrapper (
     input wire       rst_n,
     
     input wire              sram_req,  //request to read/write from sram
-    input wire  [15:0]     sram_addr, //address
+    input wire   [8:0]     sram_addr, //address
     input wire  [31:0]   sram_w_data, //write data
-    input wire  [1:0]  sram_req_type, //request type, pretty much the same as v1
+    input wire   [1:0] sram_req_type, //request type, pretty much the same as v1
 
     output reg              sram_rdy,
     output reg          sram_dat_rdy,
@@ -56,18 +56,16 @@ gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst3 (
 );
 
 // req_type
-localparam [1:0] READ_WORD  = 2'b00, //a word is 32 bits
-                 WRITE_WORD = 2'b01,
-                   READ_16  = 2'b10,
+localparam [1:0]    READ_32  = 2'b00, //a word is 32 bits
+                   WRITE_32 = 2'b01,
+                    READ_16  = 2'b10,
                    WRITE_16 = 2'b11; 
 //states
-
+reg [1:0] state;
 localparam [1:0]  READ_CAPTURE = 2'b00,
                   WRITE        = 2'b01,
                   IDLE         = 2'b10;
                   fucking_around = 2'b11;
-
-
 
 //registers
 
@@ -83,7 +81,6 @@ always @(*) begin
 end
 
 
-
 //real logic
 always @(posedge clk) begin
     if (!rst_n) begin
@@ -91,10 +88,55 @@ always @(posedge clk) begin
     end
     else begin
         case (state) 
+            READ_CAPTURE: begin
+                case (req_type)
 
+                    READ_16: begin
+                        case (sram_addr[8]) 
+                            1'b0: sram_out[15:0] <= {sram_dout1, sram_dout0};
+                            1'b1: sram_out[15:0] <= {sram_dout3, sram_dout2};
+                        endcase
+                    end
+                    READ_32: begin
+                        sram_out[31:0] <= {sram_dout3, sram_dout2, sram_dout1, sram_dout0};
+                    end
+                endcase
+            end
 
+            WRITE: begin
+                case (req_type)
+                    
 
+                    WRITE_16: begin
+                        case (sram_addr[8])
+                            1'b0: begin
+                                sram_din1 <= sram_w_data [15:8];
+                                sram_din0 <= sram_w_data  [7:0];
+                            end
+                            1'b1: begin
+                                sram_din3 <= sram_w_data [15:8];
+                                sram_din2 <= sram_w_data  [7:0];
+                            end
+                        endcase
+                    end
+                    WRITE_32: begin
+                        sram_din3 <= sram_w_data[31:24];
+                        sram_din2 <= sram_w_data[23:16];
+                        sram_din1 <= sram_w_data [15:8];
+                        sram_din0 <= sram_w_data  [7:0];
+                    end
+                endcase
 
+            end
+
+            IDLE: begin
+                //do jackshit for now
+            end
+
+            fucking_around: begin
+                state <= IDLE;
+            end
+            default state <= IDLE;
 
         endcase
     end
