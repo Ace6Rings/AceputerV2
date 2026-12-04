@@ -20,38 +20,38 @@ module sram_wrapper (
 
 gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst0 (
   .CLK  (clk),  // clock
-  .A    (sram_addr0),  // address
-  .D    (sram_din0),  // put data from register a into sram
-  .Q    (sram_dout0),
-  .CEN  (!(sram_str0 || sram_read0)),  // sram en, active low
-  .GWEN (!(sram_str0)),  // sram write en, active low
+  .A    (sram_addr[0]),  // address
+  .D    (sram_din[0]),  // put data from register a into sram
+  .Q    (sram_dout[0]),
+  .CEN  (!(sram_str[0] || sram_read[0])),  // sram en, active low
+  .GWEN (!(sram_str[0])),  // sram write en, active low
   .WEN  (8'b00000000)  // might change this, allows rewriting of all bits
 );
 gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst1 (
   .CLK  (clk),  // clock
-  .A    (sram_addr1),  // address
-  .D    (sram_din1),  // put data from register a into sram
-  .Q    (sram_dout1),
-  .CEN  (!(sram_str1 || sram_read1)),  // sram en, active low
-  .GWEN (!(sram_str1)),  // sram write en, active low
+  .A    (sram_addr[1]),  // address
+  .D    (sram_din[1]),  // put data from register a into sram
+  .Q    (sram_dout[1]),
+  .CEN  (!(sram_str[1] || sram_read[1])),  // sram en, active low
+  .GWEN (!(sram_str[1])),  // sram write en, active low
   .WEN  (8'b00000000)  // might change this, allows rewriting of all bits
 );
 gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst2 (
   .CLK  (clk),  // clock
-  .A    (sram_addr2),  // address
-  .D    (sram_din2),  // put data from register a into sram
-  .Q    (sram_dout2),
-  .CEN  (!(sram_str2 || sram_read2)),  // sram en, active low
-  .GWEN (!(sram_str2)),  // sram write en, active low
+  .A    (sram_addr[2]),  // address
+  .D    (sram_din[2]),  // put data from register a into sram
+  .Q    (sram_dout[2]),
+  .CEN  (!(sram_str[2] || sram_read[2])),  // sram en, active low
+  .GWEN (!(sram_str[2])),  // sram write en, active low
   .WEN  (8'b00000000)  // might change this, allows rewriting of all bits
 );
 gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst3 (
   .CLK  (clk),  // clock
-  .A    (sram_addr3),  // address
-  .D    (sram_din3),  // put data from register a into sram
-  .Q    (sram_dout3),
-  .CEN  (!(sram_str3 || sram_read3)),  // sram en, active low
-  .GWEN (!(sram_str3)),  // sram write en, active low
+  .A    (sram_addr[3]),  // address
+  .D    (sram_din[3]),  // put data from register a into sram
+  .Q    (sram_dout[3]),
+  .CEN  (!(sram_str[3] || sram_read[3])),  // sram en, active low
+  .GWEN (!(sram_str[3])),  // sram write en, active low
   .WEN  (8'b00000000)  // might change this, allows rewriting of all bits
 );
 
@@ -68,16 +68,31 @@ localparam [1:0]  READ_CAPTURE = 2'b00,
                   fucking_around = 2'b11;
 
 //registers
-
-
-
-
 //combinational block
+    
+// some wires
 
-
+        
 always @(*) begin
+    
+    if (sram_req == 1'b1 && sram_rdy == 1'b1) begin
+         case (sram_req_type)
+             READ_32: begin
+                 sram
+             end
 
+             WRITE_32: begin
+             end
 
+             READ_16: begin
+                 
+             end
+             WRITE_16: begin
+                 
+             end
+
+    endcase
+    end
 end
 
 
@@ -90,7 +105,6 @@ always @(posedge clk) begin
         case (state) 
             READ_CAPTURE: begin
                 case (req_type)
-
                     READ_16: begin
                         case (sram_addr[8]) 
                             1'b0: sram_out[15:0] <= {sram_dout1, sram_dout0};
@@ -105,8 +119,6 @@ always @(posedge clk) begin
 
             WRITE: begin
                 case (req_type)
-                    
-
                     WRITE_16: begin
                         case (sram_addr[8])
                             1'b0: begin
@@ -137,7 +149,6 @@ always @(posedge clk) begin
                 state <= IDLE;
             end
             default state <= IDLE;
-
         endcase
     end
 end
