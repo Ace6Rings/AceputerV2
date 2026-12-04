@@ -9,12 +9,13 @@ module QSPI (
     input wire                  clk,    // system clock
     input wire                 sclk,    // SPI CLOCK should be 4x-8x slower than clk
     input wire                 cs_n,    // SPI Chip Select (active low)
+    //output wire          cs_n_out,    // for if this module wants to recieve something from another slave, so this chip would be the master. beyond the scope of current project
     input wire                rst_n,    // RESET (active low)
     input wire  [3:0]          mosi,    // SPI Master Out Slave In
     output reg  [3:0]          miso,    // SPI Master In Slave Out
 
     input wire               rx_req,    // CPU wants to receive something via SPI
-    input wire             rx_ready,    //SPI is able to receive
+    //input wire             rx_ready,    //SPI is able to receive note: this is prolly useless ngl
     input wire               rx_ack,    //acknowledge signal to indicate that data has been received
     output reg             rx_valid,    //data valid signal to indicate that rx_data is valid
     output reg  [31:0]      rx_data,    //data to cpu from spi
@@ -73,7 +74,7 @@ end
 
 //OUTPUTS
 assign spi_active = !cs_n_sync[1];
-
+assign tx_ready   = (!tx_req && !rx_flag && !tx_ack);        
 
 
 // REAL LOGIC
@@ -82,9 +83,11 @@ reg [31:0]  tx_shift_reg;
 reg [2:0]  rx_counter;
 reg [2:0]  tx_counter;
 reg           tx_flag;
+reg           rx_flag;
  
 //sclk stuff
-wire sclk_rising = sclk_posedge;
+wire sclk_rising  = sclk_posedge;
+wire sclk_falling = sclk_negedge;
 
 always @(posedge clk) begin
     if (!rst_n) begin
@@ -97,10 +100,11 @@ always @(posedge clk) begin
         end
         if (cs_n_sync[1]) begin
             rx_counter <= 3'd0; //reset
+            rx_flag    <= 1'd0;
         end
         else if (!rx_valid && !tx_req && sclk_rising) begin
-            shift__reg <= {rx_shift_reg[27:0], rx_sync[1]};
-            rx_counter <= rx_counter + 3'd1; //increment by 1
+            rx_shift_reg <= {rx_shift_reg[27:0], rx_sync[1]};
+            rx_counter   <= rx_counter + 3'd1; //increment by 1
 
             if (rx_counter == 3'b111) begin
                 rx_data  <= {rx_shift_reg[27:0], rx_sync[1]};
@@ -117,20 +121,24 @@ always @(posedge clk) begin
         end
         else if (!tx_flag && !tx_ack) begin
             miso         <= tx_data[31:28]; //preloads most significant nibble
-            tx_shift_reg <= {tx_data [27:0], 4'b0000} 
+            tx_shift_reg <= {tx_data [27:0], 4'b0000};
             tx_flag      <= 1'b1;
             tx_counter   <= 3'b000;
         end
-        else if (spi_active && tx_flag && sclk_falling) begin
-            miso         <= tx_shift_reg[31:28];
-            tx_shift_reg <= tx_shift_reg << 4;
-            if (tx_counter != 3'd7) begin
-                tx_counter <= tx_counter + 3'd1;
+        else if (spi_active && tx_flag && sclk_rising) begin
+            if (sclk_rising) begin
+                if (tx_counter != 3'd7) begin
+                   tx_counter <= tx_counter + 3'd1;
+                end   
+                else begin // stop transmitting here
+                   tx_flag    <= 1'd0;
+                   tx_counter <= 3'd0;
+                   tx_ack     <= 1'd1;
+                end
             end
-            else begin // stop transmitting here
-                tx_flag    <= 1'd0;
-                tx_counter <= 3'd0;
-                tx_ack     <= 1'd1;
+            if (sclk_falling) begin
+                miso <= tx_shift_reg [31:28];
+                tx_shift_reg <= tx_shift_reg << 4;
             end
         end
     end
