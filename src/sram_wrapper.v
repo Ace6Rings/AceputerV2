@@ -56,9 +56,9 @@ gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst3 (
 );
 
 // req_type
-localparam [1:0]    READ_32  = 2'b00, //a word is 32 bits
+localparam [1:0]   READ_32  = 2'b00, //a word is 32 bits
                    WRITE_32 = 2'b01,
-                    READ_16  = 2'b10,
+                   READ_16  = 2'b10,
                    WRITE_16 = 2'b11; 
 //states
 reg [1:0] state;
@@ -68,6 +68,11 @@ localparam [1:0]  READ_CAPTURE = 2'b00,
                   fucking_around = 2'b11;
 
 //registers
+    reg[3:0] sram_read;
+    reg[3:0] sram_str;
+    reg[3:0] sram_addr;
+    reg[7:0] sram_din [3:0];
+    reg[7:0] sram_dout [3:0];
 //combinational block
     
 // some wires
@@ -78,14 +83,29 @@ always @(*) begin
     if (sram_req == 1'b1 && sram_rdy == 1'b1) begin
          case (sram_req_type)
              READ_32: begin
-                 sram
+                 sram_read[3:0] = {4{1'b1}};
              end
 
              WRITE_32: begin
+                 sram_str[3:0] = {4{1'b1}};
              end
 
              READ_16: begin
-                 
+                 case (sram_addr[8])
+                    1'b0: begin
+                        
+                    end
+                    1'b1: begin
+
+
+                    end
+
+
+                 endcase
+             
+
+
+                
              end
              WRITE_16: begin
                  
