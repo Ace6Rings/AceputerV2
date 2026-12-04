@@ -11,7 +11,7 @@ module QSPI (
     input wire                 cs_n,    // SPI Chip Select (active low)
     input wire                rst_n,    // RESET (active low)
     input wire  [3:0]          mosi,    // SPI Master Out Slave In
-    output wire [3:0]          miso,    // SPI Master In Slave Out
+    output reg  [3:0]          miso,    // SPI Master In Slave Out
 
     input wire               rx_req,    // CPU wants to receive something via SPI
     input wire             rx_ready,    //SPI is able to receive
@@ -21,10 +21,10 @@ module QSPI (
     
     
     input  wire              tx_req,    // CPU wants to output something via SPI
-    output wire              tx_ack,    //acknowledge to indicate that data has been sent
+    output reg               tx_ack,    //acknowledge to indicate that data has been sent
     output wire            tx_ready,    //SPI is able to transmit
     input  wire [31:0]      tx_data,    //data from cpu to spi
-    output wire          spi_active    //!cs_n, indicate that SPI is active
+    output wire          spi_active     //!cs_n, indicate that SPI is active
 );
 
 // SYNC DECLARATIONS
@@ -32,8 +32,10 @@ module QSPI (
 reg [2:0] sclk_sync;
 reg [1:0] cs_n_sync;
 // RX SYNC
-reg [1:0] rx_sync [3:0]; //MOSI BUFFER
+reg [3:0] rx_sync [1:0]; //MOSI BUFFER
 
+
+           
 
 
 // SYNC LOGIC
@@ -42,14 +44,32 @@ always @(posedge clk) begin
     sclk_sync[1] <= sclk_sync[0];
     sclk_sync[2] <= sclk_sync[1];
 
-    mosi <= rx_sync[0];
+    rx_sync[0] <= mosi;
     rx_sync[1] <= rx_sync[0];
 
     cs_n_sync[0] <= cs_n;
     cs_n_sync[1] <= cs_n_sync[0];
 end
 
-//CONDITIONS
+// SCLK EDGE
+reg  sclk_negedge,
+     sclk_posedge;
+
+
+always @(*) begin
+    if (sclk_sync[1] == 1'b1 && sclk_sync[2] == 1'b0) begin
+        sclk_posedge = 1'b1;
+        sclk_negedge = 1'b0;
+    end
+    else if (sclk_sync[1] == 1'b0 && sclk_sync[2] == 1'b1) begin
+        sclk_posedge = 1'b0;
+        sclk_negedge = 1'b1;
+    end
+    else begin
+        sclk_posedge = 1'b0;
+        sclk_negedge = 1'b0;
+    end
+end
 
 //OUTPUTS
 assign spi_active = !cs_n_sync[1];
@@ -57,26 +77,61 @@ assign spi_active = !cs_n_sync[1];
 
 
 // REAL LOGIC
-reg [31:0] shift_reg;
+reg [31:0]  rx_shift_reg;
+reg [31:0]  tx_shift_reg;
 reg [2:0]  rx_counter;
 reg [2:0]  tx_counter;
+reg           tx_flag;
+ 
+//sclk stuff
+wire sclk_rising = sclk_posedge;
 
 always @(posedge clk) begin
     if (!rst_n) begin
         //fill ts out later
     end
     else begin
+        //RX
         if (rx_ack) begin
             rx_valid <= 1'b0; //reset rx_valid to false
         end
         if (cs_n_sync[1]) begin
             rx_counter <= 3'd0; //reset
         end
-        else if (!rx_valid) begin
+        else if (!rx_valid && !tx_req && sclk_rising) begin
+            shift__reg <= {rx_shift_reg[27:0], rx_sync[1]};
+            rx_counter <= rx_counter + 3'd1; //increment by 1
 
+            if (rx_counter == 3'b111) begin
+                rx_data  <= {rx_shift_reg[27:0], rx_sync[1]};
+                rx_valid <= 1'b1; //set to true
+            end
+        end
 
+        //TX
 
-
+        if (!tx_req) begin //reset
+            tx_counter <= 3'b000;
+            tx_ack     <= 1'b0;
+            tx_flag    <= 1'b0;
+        end
+        else if (!tx_flag && !tx_ack) begin
+            miso         <= tx_data[31:28]; //preloads most significant nibble
+            tx_shift_reg <= {tx_data [27:0], 4'b0000} 
+            tx_flag      <= 1'b1;
+            tx_counter   <= 3'b000;
+        end
+        else if (spi_active && tx_flag && sclk_falling) begin
+            miso         <= tx_shift_reg[31:28];
+            tx_shift_reg <= tx_shift_reg << 4;
+            if (tx_counter != 3'd7) begin
+                tx_counter <= tx_counter + 3'd1;
+            end
+            else begin // stop transmitting here
+                tx_flag    <= 1'd0;
+                tx_counter <= 3'd0;
+                tx_ack     <= 1'd1;
+            end
         end
     end
 end
