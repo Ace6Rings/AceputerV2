@@ -145,13 +145,16 @@ end
 
 //real logic
 always @(posedge clk) begin
-
-    sram_dat_rdy <= 1'b0;
-
     if (!rst_n) begin
-        //fill ts out later
+        state           <= IDLE;
+        sram_dat_rdy    <= 1'b0;
+        sram_out        <= 32'd0;
+        saved_req       <= READ_32;
+        sram_addr_latch <= 1'b0;
     end
     else begin
+        sram_dat_rdy <= 1'b0;
+
         case (state) 
             READ_CAPTURE: begin
                 case (saved_req)
