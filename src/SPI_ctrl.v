@@ -31,7 +31,7 @@ module QSPI (
 // SYNC DECLARATIONS
 // MISC SYNC
 reg [2:0] sclk_sync;
-reg [1:0] cs_n_sync;
+reg [2:0] cs_n_sync;
 // RX SYNC
 reg [3:0] rx_sync [1:0]; //MOSI BUFFER
 
@@ -45,7 +45,7 @@ always @(posedge clk) begin
         sclk_sync  <= 3'b000;
         rx_sync[0] <= 4'b0000;
         rx_sync[1] <= 4'b0000;
-        cs_n_sync  <= 2'b11;
+        cs_n_sync  <= 3'b111;
     end
     else begin
         sclk_sync[0] <= sclk;
@@ -57,8 +57,28 @@ always @(posedge clk) begin
 
         cs_n_sync[0] <= cs_n;
         cs_n_sync[1] <= cs_n_sync[0];
+        cs_n_sync[2] <= cs_n_sync[1];
     end
 
+end
+
+// CS EDGE
+reg  cs_n_negedge,
+     cs_n_posedge;
+
+always @(*) begin
+    if (cs_n_sync[1] == 1'b1 && cs_n_sync[2] == 1'b0) begin
+        cs_n_posedge = 1'b1;
+        cs_n_negedge = 1'b0;
+    end
+    else if (cs_n_sync[1] == 1'b0 && cs_n_sync[2] == 1'b1) begin
+        cs_n_posedge = 1'b0;
+        cs_n_negedge = 1'b1;
+    end
+    else begin
+        cs_n_posedge = 1'b0;
+        cs_n_negedge = 1'b0;
+    end
 end
 
 // SCLK EDGE
@@ -83,7 +103,7 @@ end
 
 //OUTPUTS
 assign spi_active = !cs_n_sync[1];
-assign tx_ready = (!tx_req && !rx_flag && !tx_ack && !tx_flag);  
+assign tx_ready = (!rx_flag && !tx_ack && !tx_flag);
 
 
 // REAL LOGIC
@@ -117,7 +137,7 @@ always @(posedge clk) begin
         if (rx_ack) begin
             rx_valid <= 1'b0; //reset rx_valid to false
         end
-        if (cs_n_sync[1]) begin
+        if (cs_n_sync[2]) begin
             rx_counter <= 3'd0; //reset
             rx_flag    <= 1'd0;
         end
@@ -139,6 +159,13 @@ always @(posedge clk) begin
             tx_counter <= 3'b000;
             tx_ack     <= 1'b0;
             tx_flag    <= 1'b0;
+        end
+        else if (cs_n_posedge && tx_flag && !tx_ack) begin
+            miso         <= 4'b0000;
+            tx_shift_reg <= 32'b0;
+            tx_counter   <= 3'b000;
+            tx_flag      <= 1'b0;
+            tx_ack       <= 1'b1;
         end
         else if (!tx_flag && !tx_ack) begin
             miso         <= tx_data[31:28]; //preloads most significant nibble
