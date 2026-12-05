@@ -61,25 +61,30 @@ localparam [1:0]   READ_32  = 2'b00, //a word is 32 bits
                    READ_16  = 2'b10,
                    WRITE_16 = 2'b11; 
 //states
-reg [1:0] state, next_state;
-localparam [1:0]  READ_CAPTURE = 2'b00,
-                  WRITE        = 2'b01,
-                  IDLE         = 2'b10,
-                  fucking_around = 2'b11;
+reg  state, next_state;
+localparam   READ_CAPTURE = 1'b0,
+             IDLE         = 1'b1;
+
 
 //registers
-    reg[3:0] sram_read;
-    reg[3:0]  sram_str;
-    reg[7:0] sram_addr;
-    reg[7:0]   sram_din  [3:0];
+    reg sram_addr_latch;
+    reg[3:0]  sram_read;
+    reg[3:0]   sram_str;
+    reg[7:0]  sram_addr;
+    reg[1:0]  saved_req;
+    reg[7:0]  sram_din  [3:0];
     wire[7:0] sram_dout [3:0];
 //combinational block
-            
+
+
 always @(*) begin
     sram_read = 4'b0000;
     sram_str  = 4'b0000;
     sram_addr = 8'h00;
-    sram_din[3:0] = {4{8'd0}}
+    sram_din[0] = 8'd0;
+    sram_din[1] = 8'd0;
+    sram_din[2] = 8'd0;
+    sram_din[3] = 8'd0;
     next_state = state;
     sram_rdy = (state == IDLE);
 
@@ -95,46 +100,44 @@ always @(*) begin
 
              WRITE_32: begin
                  sram_str[3:0] = {4{1'b1}};
-                 sram_din[3] <= sram_w_data[31:24];
-                 sram_din[2] <= sram_w_data[23:16];
-                 sram_din[1] <= sram_w_data [15:8];
-                 sram_din[0] <= sram_w_data  [7:0];
-                 next_state = WRITE;
+                 sram_din[3] = sram_w_data[31:24];
+                 sram_din[2] = sram_w_data[23:16];
+                 sram_din[1] = sram_w_data [15:8];
+                 sram_din[0] = sram_w_data  [7:0];
+                 next_state = IDLE;
              end
 
              READ_16: begin
-                 case (sram_addr[8])
+                 case (req_sram_addr[8])
                     1'b0: begin
                         sram_read[1:0] = {2{1'b1}};
-                        
                     end
                     1'b1: begin
                         sram_read[3:2] = {2{1'b1}};
-                        
                     end
                  endcase
-                 next_state <= READ;
+                 next_state = READ_CAPTURE;
              end
              WRITE_16: begin
-                 case (sram_addr[8])
+                 case (req_sram_addr[8])
                     1'b0: begin
-                        sram_str[1:0] = {2{1'b1}}
+                        sram_str[1:0] = {2{1'b1}};
                         sram_din[1] = sram_w_data [15:8];
                         sram_din[0] = sram_w_data  [7:0];
                         
                     end
                     1'b1: begin
-                        sram_str[3:2] = {2{1'b1}}
+                        sram_str[3:2] = {2{1'b1}};
                         sram_din[3] = sram_w_data [15:8];
                         sram_din[2] = sram_w_data  [7:0];
                     end
                  endcase
-                 next_state <= WRITE;
+                 next_state = IDLE;
              end
          endcase
     end
     else begin
-        next_state <= IDLE;
+        next_state = IDLE;
     end
 
 end
@@ -151,31 +154,30 @@ always @(posedge clk) begin
     else begin
         case (state) 
             READ_CAPTURE: begin
-                case (req_type)
+                case (saved_req)
                     READ_16: begin
-                        case (sram_addr[8]) 
-                            1'b0: sram_out[15:0] <= {sram_dout[1], sram_dout[0]};
-                            1'b1: sram_out[15:0] <= {sram_dout[3], sram_dout[2]};
+                        case (sram_addr_latch)
+                            1'b0: sram_out[31:0] <= {16'd0, sram_dout[1], sram_dout[0]};
+                            1'b1: sram_out[31:0] <= {16'd0, sram_dout[3], sram_dout[2]};
                         endcase
                     end
                     READ_32: begin
-                        sram_out[31:0] <= {sram_dout3, sram_dout2, sram_dout1, sram_dout0};
+                        sram_out[31:0] <= {sram_dout[3], sram_dout[2], sram_dout[1], sram_dout[0]};
                     end
                 endcase
                 state <= IDLE;
                 sram_dat_rdy <= 1'b1;
             end
-
             IDLE: begin
+                if (sram_req == 1'b1) begin
+                    saved_req <= sram_req_type;
+                    sram_addr_latch <= req_sram_addr[8];
+                end
                 //do jackshit for now
             end
-
-            fucking_around: begin
-                state <= IDLE;
-            end
-            default state <= IDLE;
+            default: state <= IDLE;
         endcase
+        state <= next_state;
     end
-    state <= next_state;
 end
 endmodule
