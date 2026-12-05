@@ -9,7 +9,7 @@ module sram_wrapper (
     input wire       rst_n,
     
     input wire              sram_req,  //request to read/write from sram
-    input wire   [8:0]     sram_addr, //address
+    input wire   [8:0] req_sram_addr, //address
     input wire  [31:0]   sram_w_data, //write data
     input wire   [1:0] sram_req_type, //request type, pretty much the same as v1
 
@@ -81,6 +81,10 @@ localparam [1:0]  READ_CAPTURE = 2'b00,
 always @(*) begin
     
     if (sram_req == 1'b1 && sram_rdy == 1'b1) begin
+
+        sram_addr[3:0] = {4{req_sram_addr[7:0]}}; //just combinationally drive address and data in
+        sram_din[31:0] = {4{sram_w_data[31:0]}};
+
          case (sram_req_type)
              READ_32: begin
                  sram_read[3:0] = {4{1'b1}};
@@ -93,22 +97,22 @@ always @(*) begin
              READ_16: begin
                  case (sram_addr[8])
                     1'b0: begin
-                        
+                        sram_read[1:0] = {2{1'b1}}
                     end
                     1'b1: begin
-
-
+                        sram_read[3:2] = {2{1'b1}}
                     end
-
-
                  endcase
-             
-
-
-                
              end
              WRITE_16: begin
-                 
+                 case (sram_addr[8])
+                    1'b0: begin
+                        sram_str[1:0] = {2{1'b1}}
+                    end
+                    1'b1: begin
+                        sram_str[3:2] = {2{1'b1}}
+                    end
+                 endcase
              end
 
     endcase
@@ -158,9 +162,7 @@ always @(posedge clk) begin
                         sram_din0 <= sram_w_data  [7:0];
                     end
                 endcase
-
             end
-
             IDLE: begin
                 //do jackshit for now
             end
@@ -172,10 +174,4 @@ always @(posedge clk) begin
         endcase
     end
 end
-
-
-
-
-
-
 endmodule
