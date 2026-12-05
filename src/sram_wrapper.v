@@ -5,8 +5,8 @@
 `default_nettype none
 
 module sram_wrapper (
-    input wire        clk,
-    input wire       rst_n,
+    input wire                   clk,
+    input wire                 rst_n,
     
     input wire              sram_req,  //request to read/write from sram
     input wire   [8:0] req_sram_addr, //address
@@ -61,7 +61,7 @@ localparam [1:0]   READ_32  = 2'b00, //a word is 32 bits
                    READ_16  = 2'b10,
                    WRITE_16 = 2'b11; 
 //states
-reg [1:0] state;
+reg [1:0] state, next_state;
 localparam [1:0]  READ_CAPTURE = 2'b00,
                   WRITE        = 2'b01,
                   IDLE         = 2'b10;
@@ -74,10 +74,7 @@ localparam [1:0]  READ_CAPTURE = 2'b00,
     reg[7:0] sram_din [3:0];
     reg[7:0] sram_dout [3:0];
 //combinational block
-    
-// some wires
-
-        
+            
 always @(*) begin
     
     if (sram_req == 1'b1 && sram_rdy == 1'b1) begin
@@ -88,10 +85,12 @@ always @(*) begin
          case (sram_req_type)
              READ_32: begin
                  sram_read[3:0] = {4{1'b1}};
+                 next_state = READ_CAPTURE;
              end
 
              WRITE_32: begin
                  sram_str[3:0] = {4{1'b1}};
+                 next_state = WRITE;
              end
 
              READ_16: begin
@@ -103,6 +102,7 @@ always @(*) begin
                         sram_read[3:2] = {2{1'b1}}
                     end
                  endcase
+                 next_state <= READ;
              end
              WRITE_16: begin
                  case (sram_addr[8])
@@ -113,9 +113,12 @@ always @(*) begin
                         sram_str[3:2] = {2{1'b1}}
                     end
                  endcase
+                 next_state <= WRITE;
              end
-
-    endcase
+         endcase
+    end
+    else begin
+        next_state <= IDLE;
     end
 end
 
@@ -139,6 +142,7 @@ always @(posedge clk) begin
                         sram_out[31:0] <= {sram_dout3, sram_dout2, sram_dout1, sram_dout0};
                     end
                 endcase
+                state <= IDLE;
             end
 
             WRITE: begin
@@ -162,6 +166,7 @@ always @(posedge clk) begin
                         sram_din0 <= sram_w_data  [7:0];
                     end
                 endcase
+                state <= IDLE;
             end
             IDLE: begin
                 //do jackshit for now
@@ -173,5 +178,6 @@ always @(posedge clk) begin
             default state <= IDLE;
         endcase
     end
+    state <= next_state;
 end
 endmodule
