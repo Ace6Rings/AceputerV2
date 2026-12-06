@@ -9,4 +9,18 @@ module ALU (
 );
 
 
+always @(*) begin
+    case (alu_op)
+        ALU_ADD: begin
+
+        end
+
+        
+
+    endcase
+
+
+end
+
+
 endmodule

@@ -38,19 +38,6 @@
 `define ALU_SHR 4'h9
 `define ALU_ASR 4'hA
 
-// ALUI 
-`define ALUI_ADDI 4'h0
-`define ALUI_ADCI 4'h1
-`define ALUI_SUBI 4'h2
-`define ALUI_CMPI 4'h3
-`define ALUI_ANDI 4'h4
-`define ALUI_ORI  4'h5
-`define ALUI_XORI 4'h6
-`define ALUI_NOTI 4'h7 //yeah js keep ts here
-`define ALUI_SHLI 4'h8
-`define ALUI_SHRI 4'h9
-`define ALUI_ASRI 4'hA
-
 //ACCEL
 
 // Flags
