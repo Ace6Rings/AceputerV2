@@ -6,7 +6,7 @@ module Control_Unit (
 
     output reg           reg_write, 
     output reg  [2:0]   reg_wr_sel, //00 is alu_result, 01 imm16, 10 sramout, 11 return address
-    output reg             alui_en,
+    //output reg             alui_en,
     output reg              alu_en,
     output reg            mem_read, 
     output reg           mem_write,
@@ -104,16 +104,16 @@ always @(*) begin
         endcase
     end
     `OP_ALU:   begin
-        instr_type = 3'b001;
-        alu_en = 1'b1; //set to true
+        alu_en = 1'b1;
+        alu_b_sel = 2'b11;
     end
     `OP_ALUI:  begin
-        instr_type = 3'b010;
-        alui_en = 1'b1; //set to true
+        alu_en = 1'b1;
+        alu_b_sel = 2'b01;
+        
     end
-
     `OP_ACCEL: begin
-        instr_type = 3'b101;
+        
     end  
 
     endcase
