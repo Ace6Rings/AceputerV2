@@ -5,7 +5,7 @@ module Control_Unit (
     input  wire [3:0]   curr_flags,
 
     output reg           reg_write, 
-    output reg  [1:0]   reg_wr_sel, //00 is alu_result, 01 imm16, 10 sramout, 11 return address
+    output reg  [2:0]   reg_wr_sel, //00 is alu_result, 01 imm16, 10 sramout, 11 return address
     output reg             alui_en,
     output reg              alu_en,
     output reg            mem_read, 
@@ -71,7 +71,32 @@ always @(*) begin
                 alu_b_sel  =    2'b10;
                 mem_write  =     1'b1;
             end
-            
+            `DATA_BRANCH: begin 
+                branch_taken = 1'b1;
+                //do later
+            end
+            `DATA_JAL: begin
+                is_jal = 1'b1;
+                //do later
+            end 
+            `DATA_JALR: begin
+                is_jalr = 1'b1;
+                //do later
+            end 
+            `DATA_HALT: begin
+                is_halt = 1'b1;
+                //ig do nothing?
+            end
+            `DATA_OUT: begin
+                is_out = 1'b1; 
+            end            
+            `DATA_MOV: begin
+                reg_write  = 1'b1;
+                reg_wr_sel = 2'b0; //state this explicitly fr
+                alu_en     = 1'b1; // would be like a normal alu operation, but rs2 is 0 (must be done by programmer). since general reg [0] is read only and 0, then r1 is effectively moved to rd. could also work for alui, with imm16 is 0
+                alu_b_sel  = 2'b01; 
+                alu_op     = `ALU_ADD;
+            end 
         endcase
     end
     `OP_ALU:   begin
