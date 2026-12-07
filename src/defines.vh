@@ -7,7 +7,7 @@
 
 
 // opcodes
-`define OP_DATA_CTRL 2'b00
+`define OP_CTRL 2'b00
 `define OP_ALU       2'b01
 `define OP_ALUI      2'b10
 `define OP_ACCEL     2'b11
@@ -24,6 +24,7 @@
 `define DATA_JALR   4'h6
 `define DATA_HALT   4'h7
 `define DATA_OUT    4'h8
+`define DATA_MOV    4'h9
 
 // ALU 
 `define ALU_ADD 4'h0
