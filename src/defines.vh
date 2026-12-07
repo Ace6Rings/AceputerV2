@@ -7,7 +7,7 @@
 
 
 // opcodes
-`define OP_CTRL 2'b00
+`define OP_CTRL      2'b00
 `define OP_ALU       2'b01
 `define OP_ALUI      2'b10
 `define OP_ACCEL     2'b11

@@ -4,6 +4,8 @@ module Control_Unit (
     input  wire [31:0] instruction,
     input  wire [3:0]   curr_flags,
 
+    output reg           reg_write, 
+    output reg  [1:0]   reg_wr_sel, //00 is alu_result, 01 imm16, 10 sramout, 11 return address
     output reg             alui_en,
     output reg              alu_en,
     output reg            mem_read, 
@@ -14,7 +16,9 @@ module Control_Unit (
     output reg             is_jalr,
     output reg              is_out,
     output reg             is_halt,
-    output reg            is_accel
+    output reg            is_accel,
+    output reg [3:0]        alu_op,
+    output reg [1:0]     alu_b_sel, //00 is none, 01 is rs2, 10 is imm14, 11 is imm16
 );
 
 //opcodes
@@ -23,35 +27,51 @@ wire [3:0] sub_op;
 wire [3:0] rd, rs1, rs2;
 wire [13:0] imm14;
 wire [15:0] imm16;
-reg [2:0] instr_type;
-reg alu_en, alui_en;
 
 assign opcode = instruction[31:30];
 assign sub_op = instruction[29:26];
-
+assign   cond = instruction[25:22];
 //source and destination registers. for opcode = alu
-assign rd = instruction[25:22];
-assign rs1 = instruction[21:18];
-assign rs2 = instruction[17:14];
-assign imm14 = instruction[13:0]; //imm14 is unsed for alu, but is useful for opcode =ctrl
-
-// opcode = alui
-//otherwise same as alu. rs2 is unused and [17:16] is unused too
-//assign wire [15:0] imm16 = instruction [15:0];
-assign imm16 = instruction[15:0];
 
 
 
 always @(*) begin
-    instr_type = 3'b000;
+    reg_write    = 1'b0;
+    flag_write   = 1'b0;
+    mem_read     = 1'b0;
+    mem_write    = 1'b0;
+    branch_taken = 1'b0;
+    is_jal       = 1'b0;
+    is_jalr      = 1'b0;
+    is_out       = 1'b0;
+    is_halt      = 1'b0;
+    is_accel     = 1'b0;
+    alu_op       = 4'd0;
+    alu_b_sel    = 2'd0;
+    wb_sel       = 2'd0;
+
     case (opcode)
     `OP_CTRL:  begin
         instr_type = 3'b100;
         case (sub_op)
-            `DATA_NOP: instr_type = 3'b000; //do nothing
+            `DATA_NOP: ;//do nothing
             `DATA_LDI: begin
-                
+                reg_wr_sel = 2'b01;
+                reg_write  = 1'b1;
             end
+            `DATA_LOAD: begin
+                alu_op     = `ALU_ADD; //use the 16 bit reg in alu to calculate the address
+                alu_b_sel  =    2'b10; //imm14
+                reg_wr_sel =    2'b10; //sramout
+                reg_write  =     1'b1; 
+                mem_read   =     1'b1;
+            end
+            `DATA_STORE: begin 
+                alu_op     = `ALU_ADD;
+                alu_b_sel  =    2'b10;
+                mem_write  =     1'b1;
+            end
+            
         endcase
     end
     `OP_ALU:   begin
