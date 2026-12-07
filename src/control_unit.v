@@ -76,11 +76,15 @@ always @(*) begin
                 //do later
             end
             `DATA_JAL: begin
-                is_jal = 1'b1;
+                reg_write  = 1'b1;
+                reg_wr_sel = 2'b11;
+                is_jal     = 1'b1;
                 //do later
             end 
             `DATA_JALR: begin
-                is_jalr = 1'b1;
+                reg_write  = 1'b1;
+                reg_wr_sel = 2'b11;
+                is_jalr    = 1'b1;
                 //do later
             end 
             `DATA_HALT: begin
