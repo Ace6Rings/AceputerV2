@@ -10,7 +10,14 @@ module Core16 (
 
     //SPI
     input wire  [31:0]      rx_data,
-    input wire  []
+    input wire             rx_valid,
+    output reg               rx_ack,
+
+    output reg               tx_req,
+    output reg  [31:0]      tx_data,  //realistically it is prolly going to have to be extended or programmer have to concatenate two registers togetherr. figure ts out later
+    input wire           spi_active,
+    input wire               tx_ack,
+    input wire             tx_ready,
 
     //sram
     output reg             sram_req, //active high
