@@ -3,7 +3,7 @@
 `include "defines.vh"
 
 module ALU (
-    input wire [3:0]      alu_op,
+    input wire [3:0]      alu_op, //this will come from the control unit
     input wire [15:0]       val1,
     input wire [15:0]       val2,
     input wire [3:0]  curr_flags,
