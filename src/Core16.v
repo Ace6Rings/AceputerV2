@@ -47,9 +47,34 @@ module Core16 (
     input wire              is_halt,
     input wire             is_accel, //currently unused cuz no accelerator
     input wire [1:0]      alu_b_sel,  //does stuff to alu_val
+    input wire               alu_en,
 );
 
+//general purpose stuff
+reg [15:0] register_file [0:15]; //register_file [0] is READ ONLY
 
+
+//ALU LOGIC
+//this is for alu_b_sel
+localparam [1:0]   none = 2'b00,
+                    rs2 = 2'b01,
+                  imm14 = 2'b10,
+                  imm16 = 2'b11;
+
+always @(*) begin
+    if (alu_en = 1'b1) begin
+        if (flag_write = 1'b1) 
+            curr_flags = next_flags;
+        case (alu_b_sel) 
+            none:  alu_val2 = 15'd0; 
+            rs2:   alu_val2 = register_file[instruction[17:14]];
+            imm14: alu_val2 = instruction[13:0];
+            imm16: alu_val2 = instruction[15:0];
+        endcase     
+        register_file[instruction[25:22]] = alu_result;
+        alu_val1 = instruction[21:18]
+    end
+end
 
 
 
