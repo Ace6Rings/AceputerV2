@@ -79,6 +79,22 @@ end
 
 
 
+
+
+// sequential logic
+reg [1:0] state;
+
+localparam [1:0] HALT    = 2'b00, //might be enough? halt can just be held as a general purpose thing for waiting for sram reads and accelerators, etc.
+                 PROGRAM = 2'b01,
+                 EXECUTE = 2'b10,
+                 TX      = 2'b11; //out
+
+always @(posedge clk) begin
+
+
+
+end
+
                  
 
 
