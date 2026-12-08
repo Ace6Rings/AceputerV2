@@ -24,13 +24,9 @@ module Control_Unit (
 //opcodes
 wire [1:0] opcode;
 wire [3:0] sub_op;
-wire [3:0] rd, rs1, rs2;
-wire [13:0] imm14;
-wire [15:0] imm16;
-
 assign opcode = instruction[31:30];
 assign sub_op = instruction[29:26];
-assign   cond = instruction[25:22];
+
 //source and destination registers. for opcode = alu
 
 

@@ -37,6 +37,8 @@ module Core16 (
     output reg  [15:0]     alu_val2, //really controled by alu_b_sel
 
     //control unit
+    input wire            reg_write,
+    input wire           reg_wr_sel,
     input wire             mem_read, //yes ik its the same name as control unit. js handle ts on top level mod
     input wire            mem_write,
     input wire           flag_write,  //for alu
@@ -48,10 +50,20 @@ module Core16 (
     input wire             is_accel, //currently unused cuz no accelerator
     input wire [1:0]      alu_b_sel,  //does stuff to alu_val
     input wire               alu_en,
+    
 );
 
 //general purpose stuff
 reg [15:0] register_file [0:15]; //register_file [0] is READ ONLY
+
+wire [3:0] rd, rs1, rs2, cond;
+wire [13:0] imm14;
+wire [15:0] imm16;
+//basic definitions
+assign rd  = instruction [25:22];
+assign rs1 = instruction [21:18];
+assign rs2 = instruction [17:14];
+assign cond = instruction[25:22];
 
 
 //ALU LOGIC
@@ -67,16 +79,39 @@ always @(*) begin
             curr_flags = next_flags;
         case (alu_b_sel) 
             none:  alu_val2 = 15'd0; 
-            rs2:   alu_val2 = register_file[instruction[17:14]];
-            imm14: alu_val2 = instruction[13:0];
-            imm16: alu_val2 = instruction[15:0];
+            rs2:   alu_val2 = register_file[rs2];
+            imm14: alu_val2 = imm14;
+            imm16: alu_val2 = imm16;
         endcase     
-        register_file[instruction[25:22]] = alu_result;
-        alu_val1 = instruction[21:18]
+        register_file[rd] = alu_result;
+        alu_val1 = rs1;
+    end
+    else begin
+        //do jack shit
     end
 end
+//data movement and stuff
 
+localparam [1:0] param_alu_result = 2'b00,
+                      param_imm16 = 2'b01,
+                   param_sram_out = 2'b10,
+                param_return_addr = 2'b11; 
 
+always @(*) begin
+    case (reg_write)
+        1'b0: ; //do jack shit cuz ur not writing stuff
+        1'b1: begin
+            case (reg_wr_sel)
+                alu_result:  register_file[rd] = alu_result;
+                param_imm16: register_file[rd] = imm16;
+                param_sram_out: begin
+                    //lowk dont know how to do ts yet figure it out later
+                end 
+                param_return_addr: ; //same here, gotta do stuff
+            endcase
+        end
+    endcase
+end
 
 
 
