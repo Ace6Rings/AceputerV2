@@ -105,7 +105,12 @@ always @(*) begin
                 alu_result:  register_file[rd] = alu_result;
                 param_imm16: register_file[rd] = imm16;
                 param_sram_out: begin
-                    //lowk dont know how to do ts yet figure it out later
+                    if (branch_taken == 1'b1)
+                        register_file[rd] = instruction[] //dont know which part of the insttruction holds the return address yet
+                    if (is_jal == 1'b1)
+                        register_file[rd] = PC + 1'b1; //
+                    if (is_jalr == 1'b1)
+                        register_file[rd] = PC + register_file[rs1] + instruction[] //same here
                 end 
                 param_return_addr: ; //same here, gotta do stuff
             endcase
