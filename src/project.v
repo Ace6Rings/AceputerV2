@@ -15,7 +15,10 @@ module tt_um_example (
     input  wire       clk,      // clock
     input  wire       rst_n     // reset_n - low to reset
 );
+//check if programming is done
+reg cpu_en; //active high
 
+//connections
 wire [3:0] spi_miso;
 wire [31:0] rx_data;
 wire rx_valid;
@@ -31,17 +34,20 @@ wire [8:0] sram_addr;
 wire [1:0] sram_req_type;
 wire [31:0] sram_w_data;
 wire [31:0] sram_out;
+wire [31:0] instruction;
 wire sram_rdy;
 wire sram_dat_rdy;
 
 assign uo_out = {3'b000, spi_active, spi_miso};
 assign uio_out = 8'b0;
 assign uio_oe = 8'b0;
+assign instruction = sram_out;
 
 Core16 core16_inst (
     .clk(clk),
     .rst_n(rst_n),
-    .instruction(),
+    .cpu_en(cpu_en),
+    .instruction_in(instruction),
     .rx_data(rx_data),
     .rx_valid(rx_valid),
     .rx_ack(rx_ack),
@@ -54,7 +60,6 @@ Core16 core16_inst (
     .sram_addr(sram_addr),
     .sram_req_type(sram_req_type),
     .sram_w_data(sram_w_data),
-    .sram_in(),
     .sram_out(sram_out),
     .sram_rdy(sram_rdy),
     .sram_dat_rdy(sram_dat_rdy)
@@ -88,22 +93,6 @@ sram_wrapper sram_wrapper_inst (
     .sram_dat_rdy(sram_dat_rdy),
     .sram_out(sram_out)
 );
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 endmodule
 
 

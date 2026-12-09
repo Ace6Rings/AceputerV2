@@ -2,9 +2,10 @@
 `default_nettype none 
 
 module Core16 (
-    input wire                 clk,
-    input wire                 rst_n,
-    input wire  [31:0]  instruction, 
+    input wire                  clk,
+    input wire                rst_n,
+    input wire               cpu_en,
+    input wire  [31:0]  instruction_in,
 
     //SPI
     input wire  [31:0]      rx_data,
@@ -22,7 +23,7 @@ module Core16 (
     output reg  [8:0]     sram_addr, 
     output reg  [1:0] sram_req_type,
     output reg  [31:0]  sram_w_data,
-    output reg  [15:0]      sram_in, //data to sram
+    //output reg  [15:0]      sram_in, //data to sram
 
     input wire  [31:0]     sram_out, //data from sram
     input wire             sram_rdy,
@@ -30,6 +31,7 @@ module Core16 (
 );
 
 wire [3:0] next_flags;
+reg [31:0] instruction;
 reg [3:0] curr_flags;
 wire reg_write;
 wire [1:0] reg_wr_sel;
@@ -77,6 +79,13 @@ ALU alu_inst (
     .result(alu_result),
     .next_flags(next_flags)
 );
+
+always @(posedge clk) begin
+    if (!rst_n)
+        instruction <= 32'd0;
+    else if (sram_dat_rdy)
+        instruction <= instruction_in;
+end
 
 //general purpose stuff
 reg [15:0] PC;
