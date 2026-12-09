@@ -16,13 +16,90 @@ module tt_um_example (
     input  wire       rst_n     // reset_n - low to reset
 );
 
-  // All output pins must be assigned. If not used, assign to 0.
-  assign uo_out  = ui_in + uio_in;  // Example: ou_out is the sum of ui_in and uio_in
-  assign uio_out = 0;
-  assign uio_oe  = 0;
+wire [3:0] spi_miso;
+wire [31:0] rx_data;
+wire rx_valid;
+wire rx_ack;
+wire tx_req;
+wire [31:0] tx_data;
+wire tx_ack;
+wire tx_ready;
+wire spi_active;
 
-  // List all unused inputs to prevent warnings
-  wire _unused = &{ena, clk, rst_n, 1'b0};
+wire sram_req;
+wire [8:0] sram_addr;
+wire [1:0] sram_req_type;
+wire [31:0] sram_w_data;
+wire [31:0] sram_out;
+wire sram_rdy;
+wire sram_dat_rdy;
+
+assign uo_out = {3'b000, spi_active, spi_miso};
+assign uio_out = 8'b0;
+assign uio_oe = 8'b0;
+
+Core16 core16_inst (
+    .clk(clk),
+    .rst_n(rst_n),
+    .instruction(),
+    .rx_data(rx_data),
+    .rx_valid(rx_valid),
+    .rx_ack(rx_ack),
+    .tx_req(tx_req),
+    .tx_data(tx_data),
+    .spi_active(spi_active),
+    .tx_ack(tx_ack),
+    .tx_ready(tx_ready),
+    .sram_req(sram_req),
+    .sram_addr(sram_addr),
+    .sram_req_type(sram_req_type),
+    .sram_w_data(sram_w_data),
+    .sram_in(),
+    .sram_out(sram_out),
+    .sram_rdy(sram_rdy),
+    .sram_dat_rdy(sram_dat_rdy)
+);
+
+QSPI spi_ctrl_inst (
+    .clk(clk),
+    .sclk(ui_in[0]),
+    .cs_n(ui_in[1]),
+    .rst_n(rst_n),
+    .mosi(ui_in[5:2]),
+    .miso(spi_miso),
+    .rx_ack(rx_ack),
+    .rx_valid(rx_valid),
+    .rx_data(rx_data),
+    .tx_req(tx_req),
+    .tx_ack(tx_ack),
+    .tx_ready(tx_ready),
+    .tx_data(tx_data),
+    .spi_active(spi_active)
+);
+
+sram_wrapper sram_wrapper_inst (
+    .clk(clk),
+    .rst_n(rst_n),
+    .sram_req(sram_req),
+    .req_sram_addr(sram_addr),
+    .sram_w_data(sram_w_data),
+    .sram_req_type(sram_req_type),
+    .sram_rdy(sram_rdy),
+    .sram_dat_rdy(sram_dat_rdy),
+    .sram_out(sram_out)
+);
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

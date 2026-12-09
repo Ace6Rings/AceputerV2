@@ -2,11 +2,9 @@
 `default_nettype none 
 
 module Core16 (
+    input wire                 clk,
+    input wire                 rst_n,
     input wire  [31:0]  instruction, 
-    input wire  [3:0]    next_flags,
-    output reg  [3:0]    curr_flags, //Note: next flags are from alu. curr flags are driven by cpu core and it only updates when it says so. condition is from write_flag from control unit
-    input wire  [8:0]      cu_flags, //control unit flags
-
 
     //SPI
     input wire  [31:0]      rx_data,
@@ -28,9 +26,27 @@ module Core16 (
 
     input wire  [31:0]     sram_out, //data from sram
     input wire             sram_rdy,
-    input wire         sram_dat_rdy, 
+    input wire         sram_dat_rdy
 );
 
+wire [3:0] next_flags;
+reg [3:0] curr_flags;
+wire reg_write;
+wire [1:0] reg_wr_sel;
+wire alu_en;
+wire mem_read;
+wire mem_write;
+wire flag_write;
+wire branch_taken;
+wire is_jal;
+wire is_jalr;
+wire is_out;
+wire is_halt;
+wire is_accel;
+wire [1:0] alu_b_sel;
+wire [15:0] alu_result;
+reg [15:0] alu_val1;
+reg [15:0] alu_val2;
 wire [3:0] alu_op;
 
 Control_Unit control_unit_inst (
@@ -147,7 +163,7 @@ end
 reg [2:0] state;
 
 localparam [2:0] HALT     = 3'd0, //might be enough? halt can just be held as a general purpose thing for waiting for sram reads and accelerators, etc.
-                 PROGRAM  = 3'd1,
+                 FETCH  = 3'd1,
                  EXECUTE  = 3'd2,
                  TX_WAIT  = 3'd3, //out
                  IDLE     = 3'd4,
@@ -158,12 +174,12 @@ always @(posedge clk) begin
         HALT: begin
             //js halt?
         end
-        PROGRAM: begin
-
+        FETCH: begin
+            
         end
 
         EXECUTE: begin
-            
+
         end
 
         TX_WAIT: begin
