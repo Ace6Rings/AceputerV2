@@ -63,6 +63,7 @@ ALU alu_inst (
 );
 
 //general purpose stuff
+reg [15:0] PC;
 reg [15:0] register_file [0:15]; //register_file [0] is READ ONLY
 
 wire [3:0] rd, rs1, rs2, cond;
@@ -143,15 +144,40 @@ end
 
 
 // sequential logic
-reg [1:0] state;
+reg [2:0] state;
 
-localparam [1:0] HALT    = 2'b00, //might be enough? halt can just be held as a general purpose thing for waiting for sram reads and accelerators, etc.
-                 PROGRAM = 2'b01,
-                 EXECUTE = 2'b10,
-                 TX      = 2'b11; //out
+localparam [2:0] HALT     = 3'd0, //might be enough? halt can just be held as a general purpose thing for waiting for sram reads and accelerators, etc.
+                 PROGRAM  = 3'd1,
+                 EXECUTE  = 3'd2,
+                 TX_WAIT  = 3'd3, //out
+                 IDLE     = 3'd4,
+                 MEM_WAIT = 3'd5;
 
 always @(posedge clk) begin
+    case(state)
+        HALT: begin
+            //js halt?
+        end
+        PROGRAM: begin
 
+        end
+
+        EXECUTE: begin
+            
+        end
+
+        TX_WAIT: begin
+
+        end
+
+        MEM_WAIT: begin
+
+        end
+
+        IDLE: begin
+
+        end
+    endcase
 
 
 end
