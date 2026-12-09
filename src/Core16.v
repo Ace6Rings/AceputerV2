@@ -53,6 +53,37 @@ module Core16 (
     
 );
 
+wire [3:0] alu_op;
+
+Control_Unit control_unit_inst (
+    .instruction(instruction),
+    .curr_flags(curr_flags),
+    .reg_write(reg_write),
+    .reg_wr_sel(reg_wr_sel),
+    .alu_en(alu_en),
+    .mem_read(mem_read),
+    .mem_write(mem_write),
+    .flag_write(flag_write),
+    .branch_taken(branch_taken),
+    .branch_instr(),
+    .is_jal(is_jal),
+    .is_jalr(is_jalr),
+    .is_out(is_out),
+    .is_halt(is_halt),
+    .is_accel(is_accel),
+    .alu_op(alu_op),
+    .alu_b_sel(alu_b_sel)
+);
+
+ALU alu_inst (
+    .alu_op(alu_op),
+    .val1(alu_val1),
+    .val2(alu_val2),
+    .curr_flags(curr_flags),
+    .result(alu_result),
+    .next_flags(next_flags)
+);
+
 //general purpose stuff
 reg [15:0] register_file [0:15]; //register_file [0] is READ ONLY
 
@@ -100,7 +131,7 @@ localparam [1:0] param_alu_result = 2'b00,
 
 
 
-always @(*) begin
+/*always @(*) begin
     case (reg_write)
         1'b0: ; //do jack shit cuz ur not writing stuff
         1'b1: begin
@@ -109,7 +140,6 @@ always @(*) begin
                 param_imm16: register_file[rd] = imm16;
                 param_sram_out: begin
                     if (mem_read == 1'b1) begin
-                        
                     end
                 end 
                 param_return_addr: begin
@@ -130,7 +160,7 @@ always @(*) begin
         end
     endcase
 end
-
+*/
 
 
 
