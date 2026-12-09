@@ -1,11 +1,11 @@
+`default_nettype none
 `include "defines.vh"
-
 module Control_Unit (
     input  wire [31:0] instruction,
     input  wire [3:0]   curr_flags,
 
     output reg           reg_write, 
-    output reg  [2:0]   reg_wr_sel, //00 is alu_result, 01 imm16, 10 sramout, 11 return address
+    output reg  [1:0]   reg_wr_sel, //00 is alu_result, 01 imm16, 10 sramout, 11 return address
     //output reg             alui_en,
     output reg              alu_en,
     output reg            mem_read, 
@@ -19,7 +19,7 @@ module Control_Unit (
     output reg             is_halt,
     output reg            is_accel,
     output reg [3:0]        alu_op,
-    output reg [1:0]     alu_b_sel, //00 is none, 01 is rs2, 10 is imm14, 11 is imm16
+    output reg [1:0]     alu_b_sel //00 is none, 01 is rs2, 10 is imm14, 11 is imm16
 );
 
 //opcodes
@@ -46,13 +46,14 @@ always @(*) begin
     is_out       = 1'b0;
     is_halt      = 1'b0;
     is_accel     = 1'b0;
+    alu_en       = 1'b0;
     alu_op       = 4'd0;
     alu_b_sel    = 2'd0;
-    wb_sel       = 2'd0;
+    reg_wr_sel   = 2'd0;
+    
 
     case (opcode)
     `OP_CTRL:  begin
-        instr_type = 3'b100;
         case (sub_op)
             `DATA_NOP: ;//do nothing
             `DATA_LDI: begin
@@ -99,6 +100,8 @@ always @(*) begin
                 //do later
             end 
             `DATA_JALR: begin
+                alu_op     = `ALU_ADD;
+                alu_b_sel  = 2'b10;
                 reg_write  = 1'b1;
                 reg_wr_sel = 2'b11;
                 is_jalr    = 1'b1;
@@ -113,26 +116,34 @@ always @(*) begin
             end            
             `DATA_MOV: begin
                 reg_write  = 1'b1;
-                reg_wr_sel = 2'b0; //state this explicitly fr
+                reg_wr_sel = 2'b00; //state this explicitly fr
                 alu_en     = 1'b1; // would be like a normal alu operation, but rs2 is 0 (must be done by programmer). since general reg [0] is read only and 0, then r1 is effectively moved to rd. could also work for alui, with imm16 is 0
-                alu_b_sel  = 2'b01; 
+                alu_b_sel  = 2'b00; 
                 alu_op     = `ALU_ADD;
             end 
+            default: is_halt = 1'b1;
         endcase
     end
     `OP_ALU:   begin
         alu_en = 1'b1;
-        alu_b_sel = 2'b11;
+        alu_op = sub_op;
+        alu_b_sel = 2'b01;
+        reg_wr_sel = 2'b00;
+        flag_write = 1'b1;
+        reg_write  = (sub_op != `ALU_CMP);
+
     end
     `OP_ALUI:  begin
         alu_en = 1'b1;
-        alu_b_sel = 2'b01;
-        
+        alu_op = sub_op;
+        alu_b_sel = 2'b11;
+        reg_wr_sel = 2'b00;
+        flag_write = 1'b1;
+        reg_write  = (sub_op != `ALU_CMP);
     end
     `OP_ACCEL: begin
-        
+        is_accel = 1'b1;
     end  
-
     endcase
 end
 endmodule
