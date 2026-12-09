@@ -92,10 +92,13 @@ always @(*) begin
 end
 //data movement and stuff
 
+
 localparam [1:0] param_alu_result = 2'b00,
                       param_imm16 = 2'b01,
                    param_sram_out = 2'b10,
                 param_return_addr = 2'b11; 
+
+
 
 always @(*) begin
     case (reg_write)
@@ -112,7 +115,9 @@ always @(*) begin
                     if (is_jalr == 1'b1)
                         register_file[rd] = PC + register_file[rs1] + instruction[] //same here
                 end 
-                param_return_addr: ; //same here, gotta do stuff
+                param_return_addr: begin
+                    if (branch_taken)
+                end; //same here, gotta do stuff
             endcase
         end
     endcase

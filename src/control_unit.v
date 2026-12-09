@@ -12,6 +12,7 @@ module Control_Unit (
     output reg           mem_write,
     output reg          flag_write,
     output reg        branch_taken,
+    output reg        branch_instr, //used to show that there was a branch instruction but condition is not fulfilled.
     output reg              is_jal,
     output reg             is_jalr,
     output reg              is_out,
@@ -24,6 +25,8 @@ module Control_Unit (
 //opcodes
 wire [1:0] opcode;
 wire [3:0] sub_op;
+wire [3:0] jump_cond;
+assign jump_cond = instruction [25:22]; //for branch only
 assign opcode = instruction[31:30];
 assign sub_op = instruction[29:26];
 
@@ -37,6 +40,7 @@ always @(*) begin
     mem_read     = 1'b0;
     mem_write    = 1'b0;
     branch_taken = 1'b0;
+    branch_instr = 1'b0;
     is_jal       = 1'b0;
     is_jalr      = 1'b0;
     is_out       = 1'b0;
@@ -68,8 +72,25 @@ always @(*) begin
                 mem_write  =     1'b1;
             end
             `DATA_BRANCH: begin 
-                branch_taken = 1'b1;
-                //do later
+                branch_instr = 1'b1;
+                case(jump_cond)
+                    `COND_EQ: branch_taken =   curr_flags[`FLAG_Z];
+                    `COND_NE: branch_taken =  ~curr_flags[`FLAG_Z];
+                    `COND_CS: branch_taken =   curr_flags[`FLAG_C];
+                    `COND_CC: branch_taken =  ~curr_flags[`FLAG_C];
+                    `COND_HI: branch_taken =   curr_flags[`FLAG_C] & ~curr_flags[`FLAG_Z];
+                    `COND_LS: branch_taken =  ~curr_flags[`FLAG_C] |  curr_flags[`FLAG_Z];
+                    `COND_MI: branch_taken =   curr_flags[`FLAG_N];
+                    `COND_PL: branch_taken =  ~curr_flags[`FLAG_N];
+                    `COND_VS: branch_taken =   curr_flags[`FLAG_V];
+                    `COND_VC: branch_taken =  ~curr_flags[`FLAG_V];
+                    `COND_LT: branch_taken =   curr_flags[`FLAG_N] ^ curr_flags[`FLAG_V];
+                    `COND_GE: branch_taken = ~(curr_flags[`FLAG_N] ^ curr_flags[`FLAG_V]);
+                    `COND_GT: branch_taken =  ~curr_flags[`FLAG_Z] & ~(curr_flags[`FLAG_N] ^ curr_flags[`FLAG_V]);
+                    `COND_LE: branch_taken =   curr_flags[`FLAG_Z] | (curr_flags[`FLAG_N] ^ curr_flags[`FLAG_V]);
+                    `COND_AL: branch_taken = 1'b1;
+                    default: branch_taken = 1'b0;
+                endcase
             end
             `DATA_JAL: begin
                 reg_write  = 1'b1;
