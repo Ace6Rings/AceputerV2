@@ -29,28 +29,6 @@ module Core16 (
     input wire  [31:0]     sram_out, //data from sram
     input wire             sram_rdy,
     input wire         sram_dat_rdy, 
-
-
-    //alu note:alu_op is connected directly from cu to alu
-    input wire  [15:0]   alu_result, //data from alu
-    output reg  [15:0]     alu_val1,
-    output reg  [15:0]     alu_val2, //really controled by alu_b_sel
-
-    //control unit
-    input wire            reg_write,
-    input wire           reg_wr_sel,
-    input wire             mem_read, //yes ik its the same name as control unit. js handle ts on top level mod
-    input wire            mem_write,
-    input wire           flag_write,  //for alu
-    input wire         branch_taken,
-    input wire               is_jal, 
-    input wire              is_jalr,
-    input wire               is_out,
-    input wire              is_halt,
-    input wire             is_accel, //currently unused cuz no accelerator
-    input wire [1:0]      alu_b_sel,  //does stuff to alu_val
-    input wire               alu_en,
-    
 );
 
 wire [3:0] alu_op;
