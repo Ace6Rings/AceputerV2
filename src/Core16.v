@@ -80,12 +80,7 @@ ALU alu_inst (
     .next_flags(next_flags)
 );
 
-always @(posedge clk) begin
-    if (!rst_n)
-        instruction <= 32'd0;
-    else if (sram_dat_rdy)
-        instruction <= instruction_in;
-end
+
 
 //general purpose stuff
 reg [15:0] PC;
@@ -187,8 +182,13 @@ localparam [2:0] HALT     = 3'd0, //might be enough? halt can just be held as a 
                  MEM_WAIT = 3'd5;
 
 always @(posedge clk) begin
+    if (!rst_n)
+        instruction <= 32'd0;
+    else if (sram_dat_rdy) begin
     case(state)
         HALT: begin
+            state <= FETCH; //halt is for when program is not finished, so it always goes to fetch for the next instruction, or when accelerator is done.
+
             //js halt?
         end
         FETCH: begin
@@ -232,12 +232,29 @@ always @(posedge clk) begin
                 sram_req_type <= WRITE_16;
                 sram_w_data   <= register_file[rs2];  //rs1 is 
             end
+            if (is_halt == 1'b1) begin
+                state <= halt;
+            end
+            if (is_out == 1'b1) begin
+                if (tx_ready == 1'b1) begin
+                    tx_data [31:0] <= {register_file[rs2], register_file[rs1]} //rs2 can reference to register_file[0] if programmer wants a 16 bit wide output
+                    tx_req <= 1'b1;
+                end
+                else begin
+                    state <= TX_WAIT; 
+                end
+
+            end
+            state <= FETCH; //always meant to transition to fetch for the next instruction
         end
 
         TX_WAIT: begin
-            
+            if (tx_ready == 1'b1) begin
+                tx_data [31:0] <= {register_file[rs2], register_file[rs1]} //rs2 can reference to register_file[0] if programmer wants a 16 bit wide output
+                tx_req <= 1'b1;
+                state <= FETCH;
+            end //if not true, it lowk just waits
         end
-
         MEM_WAIT: begin
             sram_req <= 1'b0;
             if (sram_dat_rdy) begin
@@ -247,11 +264,9 @@ always @(posedge clk) begin
         end
 
         IDLE: begin
-
         end
     endcase
-
-
+    end
 end
 
                  
