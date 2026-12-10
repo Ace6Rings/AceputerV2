@@ -51,3 +51,25 @@ class Program:
     def branch(self, cond, target):         self.emit(lambda pc: enc16(OP_CTRL, DATA_BRANCH, rd=COND[cond], imm16=self.labels[target]))
     def jal(self, rd, target):              self.emit(lambda pc: enc16(OP_CTRL, DATA_JAL, rd=rd, imm16=self.labels[target] - pc))
     def jalr(self, rd, rs1, imm=0):         self.emit(lambda pc: enc(OP_CTRL, DATA_JALR, rd=rd, rs1=rs1, imm=imm))
+
+    def build(self):
+        return [fn(pc) for pc, fn in enumerate(self.ops)]
+
+    def pack_ui(sclk, cs_n, mosi=0):
+        return ((mosi & 0xF) << 2) | ((cs_n & 1) << 1) | (sclk & 1)
+
+async def qspi_xfer32(dut, word):
+    rx = 0
+    dut.ui_in.value = pack_ui(sclk=0, cs_n=0, mosi=(word >> 28) & 0xF)
+    await ClockCycles(dut.clk, 8)  # settle 3-FF cs_n_sync
+
+    for i in range(8):
+        nib_out = (word >> (28 - 4 * i)) & 0xF
+        dut.ui_in.value = pack_ui(sclk=0, cs_n=0, mosi=nib_out)
+        await ClockCycles(dut.clk, 8)
+        nib_in = int(dut.uo_out.value) & 0xF  # sample MISO before/at rising sclk
+        dut.ui_in.value = pack_ui(sclk=1, cs_n=0, mosi=nib_out)
+        await ClockCycles(dut.clk, 8)
+        dut.ui_in.value = pack_ui(sclk=0, cs_n=0, mosi=nib_out)
+        await ClockCycles(dut.clk, 8)
+        rx = ((rx << 4) | nib_in) & 0xFFFFFFFF
