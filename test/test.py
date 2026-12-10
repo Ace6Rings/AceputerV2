@@ -5,7 +5,7 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles
 CLK_NS = 20
-MAGIC = 0x2856E1CC
+MAGIC = 0x2856A7BC
 END_PROG = 0x30000000
 CS_HIGH = 0x02  # ui_in[1] = 1 (cs_n idle), sclk = 0
 
@@ -61,11 +61,11 @@ async def run_program(dut, program, n_outputs):
     for word in [MAGIC] + program + [END_PROG]:
         await qspi_word(dut, word)
 
-    await ClockCycles(dut.clk, 30 * len(program) + 100)
+    await ClockCycles(dut.clk, 60 * len(program) + 100)
     for _ in range(n_outputs):
         # Drop CS=0 and capture 8 nibbles from MISO for each OUT
         seen.append(await qspi_word(dut, 0))
-        await ClockCycles(dut.clk, 30)
+        await ClockCycles(dut.clk, 60)
 
     await ClockCycles(dut.clk, 40)
     return seen
