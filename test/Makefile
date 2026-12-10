@@ -7,7 +7,7 @@ FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
 PROJECT_SOURCES = project.v Core16.v sram_wrapper.v SPI_ctrl.v alu.v control_unit.v
-VERILOG_SOURCES += $(SRC_DIR)/sram/cells/gf180mcu_ocd_ip_sram__sram256x8m8wm1/gf180mcu_ocd_ip_sram__sram256x8m8wm1.v
+
 ifneq ($(GATES),yes)
 "MAGIC_LEF_WRITE_USE_GDS": true
 # RTL simulation:
