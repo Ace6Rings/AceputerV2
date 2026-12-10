@@ -49,7 +49,7 @@ wire is_halt;
 wire is_accel;
 wire [1:0] alu_b_sel;
 wire [15:0] alu_result;
-reg [15:0] alu_val1;
+wire [15:0] alu_val1;
 reg [15:0] alu_val2;
 wire [3:0] alu_op;
 
@@ -100,28 +100,19 @@ assign cond = instruction[25:22];
 
 //ALU LOGIC
 //this is for alu_b_sel
-localparam [1:0]   none = 2'b00,
-                    rs2 = 2'b01,
-                  imm14 = 2'b10,
-                  imm16 = 2'b11;
+localparam [1:0]   BSEL_NONE = 2'b00,
+                   BSEL_RS2 = 2'b01,
+                   BSEL_IMM14 = 2'b10,
+                   BSEL_IMM16 = 2'b11;
 
 assign alu_val1 = register_file[rs1];
 always @(*) begin
-    if (alu_en = 1'b1) begin
-        if (flag_write = 1'b1) 
-            curr_flags = next_flags;
-        case (alu_b_sel) 
-            none:  alu_val2 = 15'd0; 
-            rs2:   alu_val2 = register_file[rs2];
-            imm14: alu_val2 = imm14;
-            imm16: alu_val2 = imm16;
-        endcase     
-        register_file[rd] = alu_result;
-        alu_val1 = rs1;
-    end
-    else begin
-        //do jack shit
-    end
+    case (alu_b_sel)
+        BSEL_RS2: alu_val2 = register_file[rs2];
+        BSEL_IMM14: alu_val2 = imm14;
+        BSEL_IMM16: alu_val2 = imm16;
+        default: alu_val2 = 16'd0;
+    endcase
 end
 //data movement and stuff
 //register write parameters
@@ -153,6 +144,9 @@ always @(posedge clk) begin
         state <= IDLE;
         tx_req <= 1'b0;
     end else begin
+    if (state == EXECUTE && flag_write)
+        curr_flags <= next_flags;
+
     case(state)
         HALT: begin
             state <= FETCH; //halt is for when program is not finished, so it always goes to fetch for the next instruction, or when accelerator is done.
@@ -203,15 +197,15 @@ always @(posedge clk) begin
                     end
                     param_return_addr: begin
                         if (branch_taken == 1'b1) begin
-                            PC = imm16;
+                            PC <= imm16;
                         end 
                         if (is_jal == 1'b1) begin
-                            register_file[rd] = PC + 1;
-                            PC = PC + imm16;
+                            register_file[rd] <= PC + 16'd1;
+                            PC <= PC + imm16;
                         end
                         if (is_jalr == 1'b1) begin
-                            register_file[rd] = PC + 1;
-                            PC = register_file[rs1] + imm16;
+                            register_file[rd] <= PC + 16'd1;
+                            PC <= register_file[rs1] + imm16;
                         end
                         //it will have to be one of these.
                     end
