@@ -4,6 +4,7 @@
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles
+
 CLK_NS = 20
 MAGIC = 0x2856A7BC
 END_PROG = 0x30000000
@@ -62,6 +63,19 @@ async def run_program(dut, program, n_outputs):
         await qspi_word(dut, word)
 
     await ClockCycles(dut.clk, 60 * len(program) + 100)
+    try:
+        dut._log.info(
+            f"top_state={dut.user_project.state.value} "
+            f"cpu_en={dut.user_project.cpu_en.value} "
+            f"core_state={dut.user_project.core16_inst.state.value} "
+            f"pc={dut.user_project.core16_inst.PC.value} "
+            f"instr={dut.user_project.instruction.value} "
+            f"tx_req={dut.user_project.tx_req.value} "
+            f"tx_data={dut.user_project.tx_data.value}"
+        )
+    except Exception as e:
+        dut._log.info(f"debug probe unavailable: {e}")
+
     for _ in range(n_outputs):
         # Drop CS=0 and capture 8 nibbles from MISO for each OUT
         seen.append(await qspi_word(dut, 0))
