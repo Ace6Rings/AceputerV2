@@ -153,7 +153,7 @@ always @(posedge clk) begin
             state <= HALT;
         end
         FETCH: begin
-            if (instruction_req == 1'b0) begin
+            if (instruction_req == 1'b0 && !sram_req) begin
                 if (sram_rdy == 1'b1) begin
                     sram_addr     <= PC; //welcome to program counter
                     sram_req_type <= `SRAM_READ_32;
