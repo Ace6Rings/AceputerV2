@@ -6,7 +6,7 @@
 `include "defines.vh"
 `default_nettype none
 
-module tt_um_example (
+module tt_um_AceputerV2 (
     input  wire [7:0] ui_in,    // Dedicated inputs
     output wire [7:0] uo_out,   // Dedicated outputs
     input  wire [7:0] uio_in,   // IOs: Input path
@@ -59,7 +59,7 @@ assign sram_req      = (state == PROGRAM) ? programmer_sram_req      : core_sram
 assign sram_addr     = (state == PROGRAM) ? programmer_sram_addr     : core_sram_addr;
 assign sram_req_type = (state == PROGRAM) ? programmer_sram_req_type : core_sram_req_type;
 assign sram_w_data   = (state == PROGRAM) ? programmer_sram_w_data   : core_sram_w_data;
-assign uo_out = {3'b000, spi_active, spi_miso};
+assign uo_out = {4'b0000, spi_miso};
 assign uio_out = 8'b0;
 assign uio_oe = 8'b0;
 assign instruction = sram_out;
@@ -134,7 +134,7 @@ always @(posedge clk) begin
 
             PROGRAM: begin
                 if (rx_valid) begin
-                    if (rx_data == 32'd767676767) begin
+                    if (rx_data == 32'h30000000) begin
                         state <= ACTIVE;
                     end else begin
                         programmer_sram_addr <= {1'b0, write_pointer};
