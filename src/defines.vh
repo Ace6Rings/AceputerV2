@@ -39,8 +39,20 @@
 `define ALU_SHR 4'h9
 `define ALU_ASR 4'hA
 
-//ACCEL
+//CODIC ACCEL
 
+//circles n shi
+`define CORDIC_COS  4'h0;
+`define CORDIC_SIN  4'h1;
+`define CORDIC_ATAN 4'h2;
+`define CORDIC_MAG  4'h3;
+`define CORDIC_ROT  4'h4;
+
+//multiply and divide
+`define CORDIC_MUL  4'h5;
+`define CORDIC_DIV  4'h6;
+
+`define CORDIC_
 // Flags
 `define FLAG_Z 2'b00
 `define FLAG_N 2'b01
