@@ -60,7 +60,7 @@
         "dir::sram/cells/gf180mcu_ocd_ip_sram__sram256x8m8wm1/gf180mcu_ocd_ip_sram__sram256x8m8wm1.lef"
       ],
       "vh": [
-        "dir::sram/cells/gf180mcu_ocd_ip_sram__sram256x8m8wm1/gf180mcu_ocd_ip_sram__sram256x8m8wm1.blackbox.v"
+        "dir::sram/cells/gf180mcu_ocd_ip_sram__sram256x8m8wm1/gf180mcu_ocd_ip_sram__sram256x8m8wm1__blackbox_pp.v"
       ],
       "lib": {
         "*_tt_025C_3v30": [
@@ -85,6 +85,7 @@
     "sram_wrapper_inst\\.sram_inst2 VPWR VGND VDD VSS",
     "sram_wrapper_inst\\.sram_inst3 VPWR VGND VDD VSS"
   ],
+  "PDN_CFG": "dir::pdn_cfg.tcl",
 
   "//": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
   "//": "!!! DO NOT CHANGE ANYTHING BELOW THIS POINT !!!",
