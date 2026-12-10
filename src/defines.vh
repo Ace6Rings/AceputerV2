@@ -52,7 +52,8 @@
 `define CORDIC_MUL  4'h5;
 `define CORDIC_DIV  4'h6;
 
-`define CORDIC_
+`define CORDIC_GETAUX 4'h7;
+`define CORDIC_SETAUX 4'h8;
 // Flags
 `define FLAG_Z 2'b00
 `define FLAG_N 2'b01
