@@ -3,17 +3,9 @@
 # INTRODUCTION
 
 ### WHAT IS THIS PROJECT?
-Aceputer is a simple 8 bit CPU using 16 bit wide instructions. I made this project to further my understanding of how CPUs work and also because I find computers fascinating.
+AceputerV2 is a direct upgrade from AceputerV1. It features a 32 bit wide ISA, and specifically built to include accelerators like a CORDIC accelerator. Overall, the code quality is higher and split into more modules, which can be used in future cpus. 
 
-This is my first project written in verilog and also my first cpu. I also have limited coding experience, so there's that too.
-
-This project was initially built in one big module, you can see that in the commits history before the merge on 11/27. Now, it is split into three different modules. One top module with all the actual logic, a QSPI module (didn't exist before the merge in the main branch), and a SRAM controller module. More details later.
-
-This is sponsored by Hackclub ASIC (a program that helps teens to manufacture their own chips through TinyTapeout) and made for Stuy CEC (Computer Engineering Club)
-
-Note: to avoid rambling, the things I will be discussing will be more conceptual rather than saying more specific things about how the code works. I think I did a pretty good job at commenting the code, so just look at that. This also means that the explanations of the cpu, including the tests and explanation of the waveform is simplified for clarity's sake.
-
-<img width="7112" height="3254" alt="gds_render" src="https://github.com/user-attachments/assets/0e126025-125c-4f87-87eb-575285621acd" />
+Essentially, this CPU will be the foundation of more specialized projects that I may do in verilog.
 
 # SPECS
 
@@ -21,57 +13,84 @@ This CPU uses a SRAM macro, the [repository](https://github.com/RTimothyEdwards/
 It has 256 cells, and each cell is a byte long.
 
 This CPU features a QSPI module, a custom SRAM controller that is made specifically to the CPU's architecture, and some speed optimizations such as prefetching instructions.
+## Instruction Format (32-bit)
+`[31:30]` **OPCODE** | `[29:26]` **SUB_OPCODE** | `[25:22]` **RD / COND** | `[21:18]` **RS1** | `[17:14]` **RS2** | `[13:0]` **IMM14**
+
+* **Register File:** 16 × 16-bit registers (`R0`–`R15`), where `R0` is hardwired to `0` (read-only).
+* **Immediate Extension:** `imm16 = {2'b00, instruction[13:0]}` (14-bit unsigned, zero-extended to 16 bits).
+* **Flags (`{V, C, N, Z}`):** Updated by `OP_ALU` (`2'b01`) and `OP_ALUI` (`2'b10`) instructions.
 
 ## OPCODES
-|Instruction|OPCODE |RD     |RS1  |RS2  |DATA/ADDRESS/ETC.      |
-|-----------|-------|-------|-----|-----|-----------------------|
-|OUT        |[15:12]|NONE   |[8:6]|[5:3]|NONE                   |
-|ADD        |[15:12]|[11:9] |[8:6]|[5:3]|[0] (carry select)     |
-|SUB        |[15:12]|[11:9] |[8:6]|[5:3]|NONE                   |
-|ADDI       |[15:12]|[11:9] |NONE |NONE |[8:1] (8-bit immediate)|
-|STORE      |[15:12]|[11:9] |NONE |NONE |[8:1] (8-bit SRAM addr)|
-|LOAD       |[15:12]|[11:9] |NONE |NONE |[8:1] (8-bit SRAM addr)|
-|SHL        |[15:12]|[11:9] |NONE |NONE |NONE                   |
-|SHR        |[15:12]|[11:9] |NONE |NONE |NONE                   |
-|LDI        |[15:12]|[11:9] |NONE |NONE |[8:1] (8-bit immediate)|
-|XOR        |[15:12]|[11:9] |[8:6]|[5:3]|NONE                   |
-|MOV        |[15:12]|[11:9] |[8:6]|NONE |NONE                   |
-|COMP       |[15:12]|[11:9] |[8:6]|[5:3]|NONE                   |
-|AND        |[15:12]|[11:9] |[8:6]|[5:3]|NONE                   |
-|JZ         |[15:12]|[11:9] |NONE |NONE |[8:2] (7-bit PC)       |
-|JNZ        |[15:12]|[11:9] |NONE |NONE |[8:2] (7-bit PC)       |
-|HALT       |[15:12]|NONE   |NONE |NONE |NONE                   |
 
-The instructions are pretty straight forward. Each opcode takes the 4 most significant bits, then RD (destination register), and rs1/rs2 (source registers) take 3 bits each. Some opcodes don't have source registers, and instead uses [8:1] as part of the computation. For ADDI, it was supposed to have a RD and one RS, but i didn't have enough space, so RD and RS is the same.
+### Control / Memory / I/O (`OPCODE [31:30] = 2'b00`)
+|Instruction|OPCODE |SUB    |RD/COND|RS1    |RS2    |DATA / ADDRESS / NOTES                  |
+|-----------|-------|-------|-------|-------|-------|----------------------------------------|
+|NOP        |`2'b00`|`4'h0` |NONE   |NONE   |NONE   |No operation                            |
+|LDI        |`2'b00`|`4'h1` |`[25:22]`|NONE |NONE   |`[13:0]` (`R[rd] = imm16`)              |
+|LOAD       |`2'b00`|`4'h2` |`[25:22]`|`[21:18]`|NONE|`[13:0]` (`R[rd] = SRAM16[R[rs1]+imm14]`)|
+|STORE      |`2'b00`|`4'h3` |NONE   |`[21:18]`|`[17:14]`|`[13:0]` (`SRAM16[R[rs1]+imm14] = R[rs2]`)|
+|BRANCH     |`2'b00`|`4'h4` |`[25:22]` (COND)|NONE|NONE|`[13:0]` (14-bit absolute target PC)    |
+|JAL        |`2'b00`|`4'h5` |`[25:22]`|NONE  |NONE   |`[13:0]` (`R[rd]=PC+1; PC=PC+imm16`)    |
+|JALR       |`2'b00`|`4'h6` |`[25:22]`|`[21:18]`|NONE|`[13:0]` (`R[rd]=PC+1; PC=R[rs1]+imm16`)|
+|HALT       |`2'b00`|`4'h7` |NONE   |NONE   |NONE   |Halt CPU                                |
+|OUT        |`2'b00`|`4'h8` |NONE   |`[21:18]`|`[17:14]`|QSPI TX `{R[rs2], R[rs1]}` (32-bit)     |
+|MOV        |`2'b00`|`4'h9` |`[25:22]`|`[21:18]`|NONE|NONE (`R[rd] = R[rs1]`)                 |
 
-ADD also have a carry option, which is enabled by the least significant bit of the instruction.
+### ALU (`OPCODE [31:30] = 2'b01`) & ALUI (`OPCODE [31:30] = 2'b10`)
+* **`OP_ALU` (`2'b01`):** `val2 = R[rs2]` (`[17:14]`), `IMM = NONE`
+* **`OP_ALUI` (`2'b10`):** `val2 = {2'b00, imm14}` (`[13:0]`), `RS2 = NONE`
 
-This CPU does not have a full sign, carry, zero, etc flags because I didn't have enough time to implement it. 
+|Instruction|SUB   |RD      |RS1      |Operand B (`OP_ALU` / `OP_ALUI`)|Operation (`val1 = R[rs1]`)     |
+|-----------|------|--------|---------|--------------------------------|--------------------------------|
+|ADD        |`4'h0`|`[25:22]`|`[21:18]`|`[17:14]` / `[13:0]`            |`R[rd] = val1 + val2`           |
+|ADC        |`4'h1`|`[25:22]`|`[21:18]`|`[17:14]` / `[13:0]`            |`R[rd] = val1 + val2 + C`       |
+|SUB        |`4'h2`|`[25:22]`|`[21:18]`|`[17:14]` / `[13:0]`            |`R[rd] = val1 - val2`           |
+|CMP        |`4'h3`|NONE    |`[21:18]`|`[17:14]` / `[13:0]`            |Flags only (`val1 - val2`)      |
+|AND        |`4'h4`|`[25:22]`|`[21:18]`|`[17:14]` / `[13:0]`            |`R[rd] = val1 & val2`           |
+|OR         |`4'h5`|`[25:22]`|`[21:18]`|`[17:14]` / `[13:0]`            |`R[rd] = val1 | val2`           |
+|XOR        |`4'h6`|`[25:22]`|`[21:18]`|`[17:14]` / `[13:0]`            |`R[rd] = val1 ^ val2`           |
+|NOT        |`4'h7`|`[25:22]`|`[21:18]`|NONE                            |`R[rd] = ~val1`                 |
+|SHL        |`4'h8`|`[25:22]`|`[21:18]`|`[17:14]` / `[13:0]`            |`R[rd] = val1 << val2`          |
+|SHR        |`4'h9`|`[25:22]`|`[21:18]`|`[17:14]` / `[13:0]`            |`R[rd] = val1 >> val2`          |
+|ASR        |`4'hA`|`[25:22]`|`[21:18]`|`[17:14]` / `[13:0]`            |`R[rd] = $signed(val1) >>> val2`|
 
-Lastly, there is one specialish features in this CPU, prefetching. To optimize the speed of the CPU, I put in two instruction registers, both 16 bits wide. Instruction_reg[0] is the instruction that the CPU actually executes, and instruction_reg[1] is the next instruction. Instruction_reg[1] updates while the cpu is executing the current instruction so that when it completes, the next instruction is already ready to be moved into instruction_reg[0] to be executed. There are some limitations, such as it still being pretty slow and that it cannot prefetch while the current instruction does anything with the RAM (since the instructions and the general memory pool comes from the same place)
+Note: `OPCODE = 2'b11` is reserved for `OP_ACCEL
+
+### Branch Condition Codes (`COND [25:22]` for `BRANCH`)
+|Code   |Mnemonic|Condition            |Code   |Mnemonic|Condition                 |
+|-------|--------|---------------------|-------|--------|--------------------------|
+|`4'h0` |EQ      |`Z == 1`             |`4'h8` |HI      |`C == 1 && Z == 0`        |
+|`4'h1` |NE      |`Z == 0`             |`4'h9` |LS      |`C == 0 \|\| Z == 1`      |
+|`4'h2` |CS      |`C == 1`             |`4'hA` |LT      |`(N ^ V) == 1`            |
+|`4'h3` |CC      |`C == 0`             |`4'hB` |GE      |`(N ^ V) == 0`            |
+|`4'h4` |MI      |`N == 1`             |`4'hC` |GT      |`Z == 0 && (N ^ V) == 0`  |
+|`4'h5` |PL      |`N == 0`             |`4'hD` |LE      |`Z == 1 \|\| (N ^ V) == 1`|
+|`4'h6` |VS      |`V == 1`             |`4'hE` |AL      |Always                    |
+|`4'h7` |VC      |`V == 0`             |       |        |                          |
+
+
+You may notice that there is a clear difference between V1 and V2. In V2, the opcodes are really 6 bits long. The first 2 bits are "catagory bits" which is just there for orgaanization purposes. The subsequent 4 bits is the subopcode, which tells either the alu or the core to do stuff. You can see what it exactly does from the md thingy above. 
 
 # Modules
 ## Top Module
 The top module is "project.v" under the source folder.
 
-Since this CPU started off as just one big module, I didn't have an actual top module that connects everything cleanly like how I was supposed to. But since there isn't much going on, I think its fine.
+Project.v have a qspi, sram wrapper, and core16 instance. and the core 16 have an alu and control unit instance inside. Because the alu and control unit are purely combinational, there won't be alot of stuff to talk about. Just know that the alu calculates stuff, and the control unit sends flags to the core16 to tell it what to do.
 
 ### Finite State machine
-It is built around one finite state machine with 7 states: PROGRAM, EXECUTE, HALT, MEM_WAIT, OUTPUT, PROGRAM_WRITE, and PROGRAM_READ.
+It is built around one finite state machine with 5 states: IDLE, HALT, FETCH, EXECUTE, MEM_WAIT, TX_WAIT
 
-PROGRAM: state where the CPU is currently being programmed. In this version, PROGRAM is just a state where it configures a bunch of stuff before it hands it to PROGRAM_WRITE (I'm not going to be super specific since you could just look at the code, hopefully you can read it). The last instruction MUST be a HALT instruction, meaning that it stops the CPU. I used to have it display the output register, but that job is done by OP_OUT now.
-
-EXECUTE: Does the computation. Importantly, whether the CPU actually does anything is determined by the "instruction_complete" register so that the cpu doesn't execute the same instruction twice while it is still fetching the next instruction.
+EXECUTE: Does the computation. Importantly, this version uses a control unit to decode the instructions, which makes the execute state much nicer.
 
 HALT: it just does nothing
 
 MEM_WAIT: It is when the cpu waits for the sram controller to finish getting the relevant data and send it to the top module.
 
-OUTPUT: outputs whatever the cpu wants. Though it does not support outputing more than 16 bits of data in one instruction.
+TX_WAIT: outputs whatever the cpu wants. Now it supports 32 bit outputs at a time.
 
-PROGRAM_WRITE: writing the program to the SRAM. Basically the top module takes the 16 bit instruction from the QSPI module, tells the sram controller that it has the 16 bit instruction ready for writing. Once the sram controller is ready for the request, it writes and the top module takes the next 16 bit instruction. Once a halt instruction is detected, it enters program read.
+IDLE: its just idle lol
 
-PROGRAM_READ: Reads the first instruction, after that, the prefetcher logic does the rest.
+FETCH: it fetches the next instruction from sram. usually takes only one cycle to do.
 
 ## QSPI 
 QSPI is pretty straight forward. It receives four bits at a time during programming. The four bits are put into a register that shifts by four for every new nibble. Once it is full, the word_valid flag is raised and the cpu can then take that data. The cpu gives back an ack signal, which tells it to start loading the next instruction.
@@ -101,6 +120,8 @@ READ_WORD
 WRITE_WORD
 
 It is important to note that state transitions are done completely sequentially. The IDLE state does all of the state transitioning logic and also enables SRAM read/write. This is to make the code cleaner (albeit slower, prolly). I tried to optimize this, and I think it worked pretty well.
+
+It is largely the same as v1, except it has sync registers which makes stuff nicer. Also the code looks nicer too.
 
 # TESTS
 
@@ -252,3 +273,14 @@ Looks like it works. If you don't know what this means, search up what the Fibon
 # Conclusion
 
 For the next cpu, I will make it have a 16 bit datapath with a 32 bit wide instruction set, and have two sram instances both 8 bits wide (or 1 sram instance 16 bits wide). I will use the same qspi module and maybe even the same sram controller module since they both are good. The main changes will be how I structure my code and make the top module logic cleaner and better. I will also probably add uart, and properly support overflow, negatives, etc.
+
+
+
+
+
+
+
+
+
+
+
