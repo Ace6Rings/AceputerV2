@@ -23,3 +23,31 @@ def enc(op, sub, rd=0, rs1=0, rs2=0, imm=0):
 
 def enc16(op, sub, rd=0, rs1=0, imm16=0):
     return ((op & 3) << 30) | ((sub & 0xF) << 26) | ((rd & 0xF) << 22) | ((rs1 & 0xF) << 18) | (imm16 & 0xFFFF)
+
+
+class Program:
+    """Two-pass builder supporting symbolic labels for BRANCH and forward JAL."""
+    def __init__(self):
+        self.ops = []
+        self.labels = {}
+
+    def label(self, name):
+        self.labels[name] = len(self.ops)
+
+    def emit(self, fn):
+        self.ops.append(fn)
+
+    def nop(self):                          self.emit(lambda pc: enc(OP_CTRL, DATA_NOP))
+    def ldi(self, rd, imm16):               self.emit(lambda pc: enc16(OP_CTRL, DATA_LDI, rd=rd, imm16=imm16))
+    def mov(self, rd, rs1):                 self.emit(lambda pc: enc(OP_CTRL, DATA_MOV, rd=rd, rs1=rs1))
+    def load(self, rd, rs1, imm=0):         self.emit(lambda pc: enc(OP_CTRL, DATA_LOAD, rd=rd, rs1=rs1, imm=imm))
+    def store(self, rs2, rs1, imm=0):       self.emit(lambda pc: enc(OP_CTRL, DATA_STORE, rs1=rs1, rs2=rs2, imm=imm))
+    def out(self, rs1, rs2=0):              self.emit(lambda pc: enc(OP_CTRL, DATA_OUT, rs1=rs1, rs2=rs2))
+    def halt(self):                         self.emit(lambda pc: enc(OP_CTRL, DATA_HALT))
+    def alu(self, sub, rd, rs1, rs2=0):     self.emit(lambda pc: enc(OP_ALU, sub, rd=rd, rs1=rs1, rs2=rs2))
+    def alui(self, sub, rd, rs1, imm16):    self.emit(lambda pc: enc16(OP_ALUI, sub, rd=rd, rs1=rs1, imm16=imm16))
+    def cmp(self, rs1, rs2):                self.alu(ALU_CMP, 0, rs1, rs2)
+    def cmpi(self, rs1, imm16):             self.alui(ALU_CMP, 0, rs1, imm16)
+    def branch(self, cond, target):         self.emit(lambda pc: enc16(OP_CTRL, DATA_BRANCH, rd=COND[cond], imm16=self.labels[target]))
+    def jal(self, rd, target):              self.emit(lambda pc: enc16(OP_CTRL, DATA_JAL, rd=rd, imm16=self.labels[target] - pc))
+    def jalr(self, rd, rs1, imm=0):         self.emit(lambda pc: enc(OP_CTRL, DATA_JALR, rd=rd, rs1=rs1, imm=imm))
