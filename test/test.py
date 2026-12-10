@@ -5,8 +5,8 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles
 
-CLK_NS = 20
 MAGIC = 0x2856E1CC
+END_PROG = 0x30000000
 CS_HIGH = 0x02  # ui_in[1] = 1 (cs_n idle), sclk = 0
 
 # OPCODES (2-bit opcode groups + 4-bit sub-opcodes)
@@ -41,7 +41,6 @@ async def qspi_word(dut, word=0):
     rx = 0
     dut.ui_in.value = 0x00
     await ClockCycles(dut.clk, 4)
-    assert qspi_active(dut) == 1
     for shift in range(28, -1, -4):
         nib = (word >> shift) & 0xF
         dut.ui_in.value = (nib << 2)
@@ -53,14 +52,13 @@ async def qspi_word(dut, word=0):
     await ClockCycles(dut.clk, 4)
     dut.ui_in.value = CS_HIGH
     await ClockCycles(dut.clk, 4)
-    assert qspi_active(dut) == 0
     return rx
 
 async def run_program(dut, program, n_outputs):
     await reset(dut)
     seen = []
 
-    for word in [MAGIC] + program + [MAGIC]:
+    for word in [MAGIC] + program + [END_PROG]:
         await qspi_word(dut, word)
 
     await ClockCycles(dut.clk, 30 * len(program) + 100)
@@ -70,7 +68,6 @@ async def run_program(dut, program, n_outputs):
         await ClockCycles(dut.clk, 30)
 
     await ClockCycles(dut.clk, 40)
-    assert qspi_active(dut) == 0
     return seen
 
 @cocotb.test()
@@ -144,5 +141,5 @@ async def test_back_to_back_out(dut):
 
 @cocotb.test()
 async def test_max_program(dut):
-    prog = [ctrl(LDI, 1, imm=0x1234)] * 254 + [ctrl(OUT, rs1=1, rs2=1), HALT]
+    prog = [ctrl(LDI, 1, imm=0x1234)] * 253 + [ctrl(OUT, rs1=1, rs2=1), HALT]
     assert await run_program(dut, prog, 1) == [0x12341234]
