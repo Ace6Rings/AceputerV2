@@ -72,5 +72,11 @@
 `define COND_LE 4'hD // A <= B
 `define COND_AL 4'hE //ALWAYS
 
+// SRAM request types
+`define SRAM_READ_32  2'b00
+`define SRAM_WRITE_32 2'b01
+`define SRAM_READ_16  2'b10
+`define SRAM_WRITE_16 2'b11
+
 //unused ig
 `endif

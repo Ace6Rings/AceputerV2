@@ -8,9 +8,9 @@ module Core16 (
     input wire  [31:0]  instruction_in,
 
     //SPI
-    input wire  [31:0]      rx_data,
-    input wire             rx_valid,
-    output reg               rx_ack,
+    //input wire  [31:0]      rx_data,
+  //  input wire             rx_valid,
+  //  output reg               rx_ack, NOTE: won't support host sending stuff mid program for now
 
     output reg               tx_req,
     output reg  [31:0]      tx_data,  //realistically it is prolly going to have to be extended or programmer have to concatenate two registers togetherr. figure ts out later
@@ -123,13 +123,6 @@ localparam [1:0] param_alu_result  = 2'b00,
                  param_imm16       = 2'b01,
                  param_sram_out    = 2'b10,
                  param_return_addr = 2'b11; 
-//sram read and write parameters
-localparam [1:0] READ_32  = 2'b00, //a word is 32 bits
-                 WRITE_32 = 2'b01,
-                 READ_16  = 2'b10,
-                 WRITE_16 = 2'b11; 
-
-
 // sequential logic
 reg [2:0] state;
 
@@ -149,7 +142,6 @@ always @(posedge clk) begin
         curr_flags <= 4'b0000;
         register_file[0] <= 16'd0;
         sram_req <= 1'b0;
-        rx_ack <= 1'b0;
         tx_req <= 1'b0;
     end else begin
     sram_req <= 1'b0;
@@ -164,7 +156,7 @@ always @(posedge clk) begin
             if (instruction_req == 1'b0) begin
                 if (sram_rdy == 1'b1) begin
                     sram_addr     <= PC; //welcome to program counter
-                    sram_req_type <= READ_32;
+                    sram_req_type <= `SRAM_READ_32;
                     sram_req      <= 1'b1;
                     instruction_req <= 1'b1;
                 end
@@ -206,7 +198,7 @@ always @(posedge clk) begin
                         if (sram_rdy == 1'b1 && mem_read == 1'b1 && !sram_dat_rdy) begin//prolly unnecessary to gate the latter ngl
                             sram_addr <= alu_result; //look for race conditons when debugging
                             sram_req  <= 1'b1;
-                            sram_req_type <= READ_16;
+                            sram_req_type <= `SRAM_READ_16;
                             state <= MEM_WAIT;
                         end else begin
                             state <= EXECUTE;
@@ -233,7 +225,7 @@ always @(posedge clk) begin
                 if (sram_rdy == 1'b1) begin
                     sram_addr     <= alu_result;
                     sram_req      <= 1'b1;
-                    sram_req_type <= WRITE_16;
+                    sram_req_type <= `SRAM_WRITE_16;
                     sram_w_data   <= register_file[rs2];  //rs1 is
                 end else begin
                     state <= EXECUTE;

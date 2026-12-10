@@ -2,6 +2,7 @@
  * Copyright (c) 2026 Steven Xie
  * SPDX-License-Identifier: Apache-2.0
  */
+`include "defines.vh"
 `default_nettype none
 
 module sram_wrapper (
@@ -55,11 +56,6 @@ gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst3 (
   .WEN  (8'b00000000)  // might change this, allows rewriting of all bits
 );
 
-// req_type
-localparam [1:0]   READ_32  = 2'b00, //a word is 32 bits
-                   WRITE_32 = 2'b01,
-                   READ_16  = 2'b10,
-                   WRITE_16 = 2'b11; 
 //states
 reg  state, next_state;
 localparam   READ_CAPTURE = 1'b0,
@@ -93,12 +89,12 @@ always @(*) begin
         sram_addr = req_sram_addr[7:0]; //just combinationally drive address and data in
 
          case (sram_req_type)
-             READ_32: begin
+             `SRAM_READ_32: begin
                  sram_read[3:0] = {4{1'b1}};
                  next_state = READ_CAPTURE;
              end
 
-             WRITE_32: begin
+             `SRAM_WRITE_32: begin
                  sram_str[3:0] = {4{1'b1}};
                  sram_din[3] = sram_w_data[31:24];
                  sram_din[2] = sram_w_data[23:16];
@@ -107,7 +103,7 @@ always @(*) begin
                  next_state = IDLE;
              end
 
-             READ_16: begin
+             `SRAM_READ_16: begin
                  case (req_sram_addr[8])
                     1'b0: begin
                         sram_read[1:0] = {2{1'b1}};
@@ -118,7 +114,7 @@ always @(*) begin
                  endcase
                  next_state = READ_CAPTURE;
              end
-             WRITE_16: begin
+             `SRAM_WRITE_16: begin
                  case (req_sram_addr[8])
                     1'b0: begin
                         sram_str[1:0] = {2{1'b1}};
@@ -149,7 +145,7 @@ always @(posedge clk) begin
         state           <= IDLE;
         sram_dat_rdy    <= 1'b0;
         sram_out        <= 32'd0;
-        saved_req       <= READ_32;
+        saved_req       <= `SRAM_READ_32;
         sram_addr_latch <= 1'b0;
     end
     else begin
@@ -158,13 +154,13 @@ always @(posedge clk) begin
         case (state) 
             READ_CAPTURE: begin
                 case (saved_req)
-                    READ_16: begin
+                    `SRAM_READ_16: begin
                         case (sram_addr_latch)
                             1'b0: sram_out[31:0] <= {16'd0, sram_dout[1], sram_dout[0]};
                             1'b1: sram_out[31:0] <= {16'd0, sram_dout[3], sram_dout[2]};
                         endcase
                     end
-                    READ_32: begin
+                    `SRAM_READ_32: begin
                         sram_out[31:0] <= {sram_dout[3], sram_dout[2], sram_dout[1], sram_dout[0]};
                     end
                 endcase
