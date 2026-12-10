@@ -103,8 +103,8 @@ assign imm16 = {2'b00, instruction[13:0]};
 
 //ALU LOGIC
 //this is for alu_b_sel
-localparam [1:0]   BSEL_NONE = 2'b00,
-                   BSEL_RS2 = 2'b01,
+localparam [1:0]   BSEL_NONE  = 2'b00,
+                   BSEL_RS2   = 2'b01,
                    BSEL_IMM14 = 2'b10,
                    BSEL_IMM16 = 2'b11;
 
@@ -145,6 +145,7 @@ always @(posedge clk) begin
         instruction <= 32'd0;
         instruction_req <= 1'b0;
         state <= IDLE;
+        PC <= 16'd0;
         curr_flags <= 4'b0000;
         register_file[0] <= 16'd0;
         sram_req <= 1'b0;
@@ -185,6 +186,7 @@ always @(posedge clk) begin
 
         EXECUTE: begin
             state <= FETCH;
+            PC <= PC + 16'd1;
 
             if (branch_instr && branch_taken)
                 PC <= imm16;
@@ -209,6 +211,7 @@ always @(posedge clk) begin
                         end else begin
                             state <= EXECUTE;
                         end
+                        PC <= PC;
                         //its ggs if sram stalls but it shouldn't happen in simulation
                     end
                     param_return_addr: begin
@@ -234,13 +237,16 @@ always @(posedge clk) begin
                     sram_w_data   <= register_file[rs2];  //rs1 is
                 end else begin
                     state <= EXECUTE;
+                    PC <= PC;
                 end
             end
             if (is_halt == 1'b1) begin
                 state <= HALT;
+                PC <= PC;
             end
             if (is_out == 1'b1) begin
                 state <= TX_WAIT;
+                PC <= PC;
             end
         end
         TX_WAIT: begin
@@ -250,6 +256,7 @@ always @(posedge clk) begin
             end else if (tx_ack) begin
                 tx_req <= 1'b0;
                 state <= FETCH;
+                PC <= PC + 16'd1;
             end
         end
         MEM_WAIT: begin
@@ -257,7 +264,8 @@ always @(posedge clk) begin
             if (sram_dat_rdy) begin
                 if (rd != 4'd0)
                     register_file[rd] <= sram_out;
-                state <= EXECUTE;
+                PC <= PC + 16'd1;
+                state <= FETCH;
             end
         end
 
@@ -269,11 +277,4 @@ always @(posedge clk) begin
     endcase
     end
 end
-
-                 
-
-
-
-
-
 endmodule
