@@ -32,6 +32,59 @@
   "CLOCK_PORT": "clk",
 
   "//": "Configuration docs: https://librelane.readthedocs.io/en/latest/reference/configuration.html",
+  "//": "GF180 256x8 SRAM hard macro",
+  "MACROS": {
+    "gf180mcu_ocd_ip_sram__sram256x8m8wm1": {
+      "instances": {
+        "sram_wrapper_inst.sram_inst0": {
+          "location": [25, 25],
+          "orientation": "S"
+        },
+        "sram_wrapper_inst.sram_inst1": {
+          "location": [355, 25],
+          "orientation": "S"
+        },
+        "sram_wrapper_inst.sram_inst2": {
+          "location": [25, 280],
+          "orientation": "S"
+        },
+        "sram_wrapper_inst.sram_inst3": {
+          "location": [355, 280],
+          "orientation": "S"
+        }
+      },
+      "gds": [
+        "dir::sram/cells/gf180mcu_ocd_ip_sram__sram256x8m8wm1/gf180mcu_ocd_ip_sram__sram256x8m8wm1.gds"
+      ],
+      "lef": [
+        "dir::sram/cells/gf180mcu_ocd_ip_sram__sram256x8m8wm1/gf180mcu_ocd_ip_sram__sram256x8m8wm1.lef"
+      ],
+      "vh": [
+        "dir::sram/cells/gf180mcu_ocd_ip_sram__sram256x8m8wm1/gf180mcu_ocd_ip_sram__sram256x8m8wm1.blackbox.v"
+      ],
+      "lib": {
+        "*_tt_025C_3v30": [
+          "dir::sram/cells/gf180mcu_ocd_ip_sram__sram256x8m8wm1/gf180mcu_ocd_ip_sram__sram256x8m8wm1__tt_025C_3v30.lib"
+        ],
+        "*_ff_n40C_3v60": [
+          "dir::sram/cells/gf180mcu_ocd_ip_sram__sram256x8m8wm1/gf180mcu_ocd_ip_sram__sram256x8m8wm1__ff_n40C_3v60.lib"
+        ],
+        "*_ss_125C_3v00": [
+          "dir::sram/cells/gf180mcu_ocd_ip_sram__sram256x8m8wm1/gf180mcu_ocd_ip_sram__sram256x8m8wm1__ss_125C_3v00.lib"
+        ]
+      },
+      "spice": [
+        "dir::sram/cells/gf180mcu_ocd_ip_sram__sram256x8m8wm1/gf180mcu_ocd_ip_sram__sram256x8m8wm1.spice"
+      ],
+      "sdf": {}
+    }
+  },
+  "PDN_MACRO_CONNECTIONS": [
+    "sram_wrapper_inst\\.sram_inst0 VPWR VGND VDD VSS",
+    "sram_wrapper_inst\\.sram_inst1 VPWR VGND VDD VSS",
+    "sram_wrapper_inst\\.sram_inst2 VPWR VGND VDD VSS",
+    "sram_wrapper_inst\\.sram_inst3 VPWR VGND VDD VSS"
+  ],
 
   "//": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
   "//": "!!! DO NOT CHANGE ANYTHING BELOW THIS POINT !!!",
