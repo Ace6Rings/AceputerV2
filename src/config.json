@@ -41,7 +41,7 @@
           "orientation": "N"
         },
         "sram_wrapper_inst.sram_inst1": {
-          "location": [355, 60],
+          "location": [400, 60],
           "orientation": "N"
         },
         "sram_wrapper_inst.sram_inst2": {
@@ -49,7 +49,7 @@
           "orientation": "N"
         },
         "sram_wrapper_inst.sram_inst3": {
-          "location": [355, 540],
+          "location": [400, 540],
           "orientation": "N"
         }
       },
