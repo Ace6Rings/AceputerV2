@@ -38,18 +38,18 @@
       "instances": {
         "sram_wrapper_inst.sram_inst0": {
           "location": [25, 25],
-          "orientation": "S"
+          "orientation": "N"
         },
         "sram_wrapper_inst.sram_inst1": {
           "location": [355, 25],
-          "orientation": "S"
+          "orientation": "N"
         },
         "sram_wrapper_inst.sram_inst2": {
-          "location": [25, 280],
+          "location": [25, 310],
           "orientation": "S"
         },
         "sram_wrapper_inst.sram_inst3": {
-          "location": [355, 280],
+          "location": [355, 310],
           "orientation": "S"
         }
       },
