@@ -108,6 +108,7 @@ localparam [1:0]   none = 2'b00,
                   imm14 = 2'b10,
                   imm16 = 2'b11;
 
+assign alu_val1 = register_file[rs1];
 always @(*) begin
     if (alu_en = 1'b1) begin
         if (flag_write = 1'b1) 
@@ -128,10 +129,7 @@ end
 //data movement and stuff
 
 
-localparam [1:0] param_alu_result = 2'b00,
-                      param_imm16 = 2'b01,
-                   param_sram_out = 2'b10,
-                param_return_addr = 2'b11; 
+
 
 
 
@@ -166,13 +164,23 @@ localparam [1:0] param_alu_result = 2'b00,
 end
 */
 
+//register write parameters
+localparam [1:0] param_alu_result = 2'b00,
+                      param_imm16 = 2'b01,
+                   param_sram_out = 2'b10,
+                param_return_addr = 2'b11; 
+//sram read and write parameters
+localparam [1:0]   READ_32  = 2'b00, //a word is 32 bits
+                   WRITE_32 = 2'b01,
+                   READ_16  = 2'b10,
+                   WRITE_16 = 2'b11; 
 
 
 // sequential logic
 reg [2:0] state;
 
 localparam [2:0] HALT     = 3'd0, //might be enough? halt can just be held as a general purpose thing for waiting for sram reads and accelerators, etc.
-                 FETCH  = 3'd1,
+                 FETCH    = 3'd1,
                  EXECUTE  = 3'd2,
                  TX_WAIT  = 3'd3, //out
                  IDLE     = 3'd4,
@@ -188,15 +196,54 @@ always @(posedge clk) begin
         end
 
         EXECUTE: begin
-
+            //alu
+            if (reg_write == 1'b1) begin
+                case (reg_wr_sel)
+                    param_alu_result: register_file[rd] <= alu_result;
+                    param_imm16:      register_file[rd] <= imm16;
+                    param_sram_out: begin
+                        if (sram_rdy == 1'b1 && mem_read == 1'b1 && !sram_dat_rdy) begin//prolly unnecessary to gate the latter ngl
+                            sram_addr <= alu_result; //look for race conditons when debugging
+                            sram_req  <= 1'b1;
+                            sram_req_type <= READ_16;
+                            state <= MEM_WAIT;
+                        end 
+                        //its ggs if sram stalls but it shouldn't happen in simulation
+                    end
+                    param_return_addr: begin
+                        if (branch_taken == 1'b1) begin
+                            PC = imm16;
+                        end 
+                        if (is_jal == 1'b1) begin
+                            register_file[rd] = PC + 1;
+                            PC = PC + imm16;
+                        end
+                        if (is_jalr == 1'b1) begin
+                            register_file[rd] = PC + 1;
+                            PC = register_file[rs1] + imm16;
+                        end
+                        //it will have to be one of these.
+                    end
+                endcase
+            end 
+            if (mem_write == 1'b1 && sram_rdy == 1'b1) begin
+                sram_addr     <= alu_result;
+                sram_req      <= 1'b1;
+                sram_req_type <= WRITE_16;
+                sram_w_data   <= register_file[rs2];  //rs1 is 
+            end
         end
 
         TX_WAIT: begin
-
+            
         end
 
         MEM_WAIT: begin
-
+            sram_req <= 1'b0;
+            if (sram_dat_rdy) begin
+                register_file[rd] <= sram_out;
+                state <= EXECUTE;
+            end
         end
 
         IDLE: begin
