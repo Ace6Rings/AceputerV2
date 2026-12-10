@@ -35,6 +35,7 @@ reg instruction_req; //for fetch state
 wire [3:0] next_flags;
 reg  [31:0] instruction;
 reg  [3:0] curr_flags;
+wire branch_instr;
 wire reg_write;
 wire [1:0] reg_wr_sel;
 wire alu_en;
@@ -63,7 +64,7 @@ Control_Unit control_unit_inst (
     .mem_write(mem_write),
     .flag_write(flag_write),
     .branch_taken(branch_taken),
-    .branch_instr(),
+    .branch_instr(branch_instr),
     .is_jal(is_jal),
     .is_jalr(is_jalr),
     .is_out(is_out),
@@ -96,6 +97,8 @@ assign rd  = instruction [25:22];
 assign rs1 = instruction [21:18];
 assign rs2 = instruction [17:14];
 assign cond = instruction[25:22];
+assign imm14 = instruction[13:0];
+assign imm16 = {2'b00, instruction[13:0]};
 
 
 //ALU LOGIC
@@ -142,15 +145,19 @@ always @(posedge clk) begin
         instruction <= 32'd0;
         instruction_req <= 1'b0;
         state <= IDLE;
+        curr_flags <= 4'b0000;
+        register_file[0] <= 16'd0;
+        sram_req <= 1'b0;
+        rx_ack <= 1'b0;
         tx_req <= 1'b0;
     end else begin
+    sram_req <= 1'b0;
     if (state == EXECUTE && flag_write)
         curr_flags <= next_flags;
 
     case(state)
         HALT: begin
-            state <= FETCH; //halt is for when program is not finished, so it always goes to fetch for the next instruction, or when accelerator is done.
-            //js halt?
+            state <= HALT;
         end
         FETCH: begin
             if (instruction_req == 1'b0) begin
@@ -179,11 +186,20 @@ always @(posedge clk) begin
         EXECUTE: begin
             state <= FETCH;
 
+            if (branch_instr && branch_taken)
+                PC <= imm16;
+
             //alu
             if (reg_write == 1'b1) begin
                 case (reg_wr_sel)
-                    param_alu_result: register_file[rd] <= alu_result;
-                    param_imm16:      register_file[rd] <= imm16;
+                    param_alu_result: begin
+                        if (rd != 4'd0)
+                            register_file[rd] <= alu_result;
+                    end
+                    param_imm16: begin
+                        if (rd != 4'd0)
+                            register_file[rd] <= imm16;
+                    end
                     param_sram_out: begin
                         if (sram_rdy == 1'b1 && mem_read == 1'b1 && !sram_dat_rdy) begin//prolly unnecessary to gate the latter ngl
                             sram_addr <= alu_result; //look for race conditons when debugging
@@ -196,15 +212,14 @@ always @(posedge clk) begin
                         //its ggs if sram stalls but it shouldn't happen in simulation
                     end
                     param_return_addr: begin
-                        if (branch_taken == 1'b1) begin
-                            PC <= imm16;
-                        end 
                         if (is_jal == 1'b1) begin
-                            register_file[rd] <= PC + 16'd1;
+                            if (rd != 4'd0)
+                                register_file[rd] <= PC + 16'd1;
                             PC <= PC + imm16;
                         end
                         if (is_jalr == 1'b1) begin
-                            register_file[rd] <= PC + 16'd1;
+                            if (rd != 4'd0)
+                                register_file[rd] <= PC + 16'd1;
                             PC <= register_file[rs1] + imm16;
                         end
                         //it will have to be one of these.
@@ -240,7 +255,8 @@ always @(posedge clk) begin
         MEM_WAIT: begin
             sram_req <= 1'b0;
             if (sram_dat_rdy) begin
-                register_file[rd] <= sram_out;
+                if (rd != 4'd0)
+                    register_file[rd] <= sram_out;
                 state <= EXECUTE;
             end
         end
