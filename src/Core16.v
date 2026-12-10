@@ -23,8 +23,8 @@ module Core16 (
     output reg  [8:0]     sram_addr, 
     output reg  [1:0] sram_req_type,
     output reg  [31:0]  sram_w_data,
-    //output reg  [15:0]      sram_in, //data to sram
 
+    //output reg  [15:0]      sram_in, //data to sram
     input wire  [31:0]     sram_out, //data from sram
     input wire             sram_rdy,
     input wire         sram_dat_rdy
@@ -130,10 +130,10 @@ localparam [1:0] param_alu_result  = 2'b00,
                  param_sram_out    = 2'b10,
                  param_return_addr = 2'b11; 
 //sram read and write parameters
-localparam [1:0]   READ_32  = 2'b00, //a word is 32 bits
-                   WRITE_32 = 2'b01,
-                   READ_16  = 2'b10,
-                   WRITE_16 = 2'b11; 
+localparam [1:0] READ_32  = 2'b00, //a word is 32 bits
+                 WRITE_32 = 2'b01,
+                 READ_16  = 2'b10,
+                 WRITE_16 = 2'b11; 
 
 
 // sequential logic
@@ -147,13 +147,15 @@ localparam [2:0] HALT     = 3'd0, //might be enough? halt can just be held as a 
                  MEM_WAIT = 3'd5;
 
 always @(posedge clk) begin
-    if (!rst_n)
+    if (!rst_n) begin
         instruction <= 32'd0;
-    else if (sram_dat_rdy) begin
+        instruction_req <= 1'b0;
+        state <= IDLE;
+        tx_req <= 1'b0;
+    end else begin
     case(state)
         HALT: begin
             state <= FETCH; //halt is for when program is not finished, so it always goes to fetch for the next instruction, or when accelerator is done.
-
             //js halt?
         end
         FETCH: begin
@@ -162,11 +164,11 @@ always @(posedge clk) begin
                     sram_addr     <= PC; //welcome to program counter
                     sram_req_type <= READ_32;
                     sram_req      <= 1'b1;
-                    instruction_req == 1'b1
+                    instruction_req <= 1'b1;
                 end
                 state <= FETCH;
             end
-            if (instruction_req == 1'b1) begin
+            else begin
                 case (sram_dat_rdy)
                     1'b0: begin
                         state <= FETCH;
@@ -181,6 +183,8 @@ always @(posedge clk) begin
         end
 
         EXECUTE: begin
+            state <= FETCH;
+
             //alu
             if (reg_write == 1'b1) begin
                 case (reg_wr_sel)
@@ -192,7 +196,9 @@ always @(posedge clk) begin
                             sram_req  <= 1'b1;
                             sram_req_type <= READ_16;
                             state <= MEM_WAIT;
-                        end 
+                        end else begin
+                            state <= EXECUTE;
+                        end
                         //its ggs if sram stalls but it shouldn't happen in simulation
                     end
                     param_return_addr: begin
@@ -211,33 +217,31 @@ always @(posedge clk) begin
                     end
                 endcase
             end 
-            if (mem_write == 1'b1 && sram_rdy == 1'b1) begin
-                sram_addr     <= alu_result;
-                sram_req      <= 1'b1;
-                sram_req_type <= WRITE_16;
-                sram_w_data   <= register_file[rs2];  //rs1 is 
+            if (mem_write == 1'b1) begin
+                if (sram_rdy == 1'b1) begin
+                    sram_addr     <= alu_result;
+                    sram_req      <= 1'b1;
+                    sram_req_type <= WRITE_16;
+                    sram_w_data   <= register_file[rs2];  //rs1 is
+                end else begin
+                    state <= EXECUTE;
+                end
             end
             if (is_halt == 1'b1) begin
-                state <= halt;
+                state <= HALT;
             end
             if (is_out == 1'b1) begin
-                if (tx_ready == 1'b1) begin
-                    tx_data [31:0] <= {register_file[rs2], register_file[rs1]} //rs2 can reference to register_file[0] if programmer wants a 16 bit wide output
-                    tx_req <= 1'b1;
-                end
-                else begin
-                    state <= TX_WAIT; 
-                end
+                state <= TX_WAIT;
             end
-            state <= FETCH; //always meant to transition to fetch for the next instruction
         end
-
         TX_WAIT: begin
-            if (tx_ready == 1'b1) begin
-                tx_data [31:0] <= {register_file[rs2], register_file[rs1]} //rs2 can reference to register_file[0] if programmer wants a 16 bit wide output
+            if (tx_ready == 1'b1 && !tx_req) begin
+                tx_data <= {register_file[rs2], register_file[rs1]};
                 tx_req <= 1'b1;
+            end else if (tx_ack) begin
+                tx_req <= 1'b0;
                 state <= FETCH;
-            end //if not true, it lowk just waits
+            end
         end
         MEM_WAIT: begin
             sram_req <= 1'b0;
