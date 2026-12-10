@@ -29,10 +29,12 @@ module Core16 (
     input wire             sram_rdy,
     input wire         sram_dat_rdy
 );
-
+//intrammodule stuff
+reg instruction_req; //for fetch state
+//submodule connections
 wire [3:0] next_flags;
-reg [31:0] instruction;
-reg [3:0] curr_flags;
+reg  [31:0] instruction;
+reg  [3:0] curr_flags;
 wire reg_write;
 wire [1:0] reg_wr_sel;
 wire alu_en;
@@ -122,48 +124,11 @@ always @(*) begin
     end
 end
 //data movement and stuff
-
-
-
-
-
-
-/*always @(*) begin
-    case (reg_write)
-        1'b0: ; //do jack shit cuz ur not writing stuff
-        1'b1: begin
-            case (reg_wr_sel)
-                alu_result:  register_file[rd] = alu_result;
-                param_imm16: register_file[rd] = imm16;
-                param_sram_out: begin
-                    if (mem_read == 1'b1) begin
-                    end
-                end 
-                param_return_addr: begin
-                    if (branch_taken == 1'b1) begin
-                        PC = imm16;
-                    end
-                    if (is_jal == 1'b1) begin
-                        register_file[rd] = PC + 1;
-                        PC = PC + imm16;
-                    end
-                    if (is_jalr == 1'b1) begin
-                        register_file[rd] = PC + 1;
-                        PC = register_file[rs1] + imm16;
-                    end
-                end; //same here, gotta do stuff
-            endcase
-
-        end
-    endcase
-end
-*/
-
 //register write parameters
-localparam [1:0] param_alu_result = 2'b00,
-                      param_imm16 = 2'b01,
-                   param_sram_out = 2'b10,
-                param_return_addr = 2'b11; 
+localparam [1:0] param_alu_result  = 2'b00,
+                 param_imm16       = 2'b01,
+                 param_sram_out    = 2'b10,
+                 param_return_addr = 2'b11; 
 //sram read and write parameters
 localparam [1:0]   READ_32  = 2'b00, //a word is 32 bits
                    WRITE_32 = 2'b01,
@@ -192,7 +157,27 @@ always @(posedge clk) begin
             //js halt?
         end
         FETCH: begin
-            
+            if (instruction_req == 1'b0) begin
+                if (sram_rdy == 1'b1) begin
+                    sram_addr     <= PC; //welcome to program counter
+                    sram_req_type <= READ_32;
+                    sram_req      <= 1'b1;
+                    instruction_req == 1'b1
+                end
+                state <= FETCH;
+            end
+            if (instruction_req == 1'b1) begin
+                case (sram_dat_rdy)
+                    1'b0: begin
+                        state <= FETCH;
+                    end
+                    1'b1: begin
+                        instruction <= instruction_in;
+                        instruction_req <= 1'b0;
+                        state <= EXECUTE;
+                    end
+                endcase
+            end
         end
 
         EXECUTE: begin
@@ -243,7 +228,6 @@ always @(posedge clk) begin
                 else begin
                     state <= TX_WAIT; 
                 end
-
             end
             state <= FETCH; //always meant to transition to fetch for the next instruction
         end
@@ -264,6 +248,9 @@ always @(posedge clk) begin
         end
 
         IDLE: begin
+            if (cpu_en == 1'b1) begin
+                state <= FETCH; //its fetch here because storing the program is the top module's job.
+            end
         end
     endcase
     end
