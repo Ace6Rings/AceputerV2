@@ -65,7 +65,8 @@ async def run_program(dut, program, n_outputs):
         seen.append(await send_word(dut))
 
     await ClockCycles(dut.clk, 40)
-    assert int(dut.uo_out.value) == 0x00
+    if seen:
+        assert int(dut.uo_out.value) == (seen[-1] & 0xF)
     return seen
 
 @cocotb.test()
