@@ -4,7 +4,7 @@
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles
-
+CLK_NS = 20
 MAGIC = 0x2856E1CC
 END_PROG = 0x30000000
 CS_HIGH = 0x02  # ui_in[1] = 1 (cs_n idle), sclk = 0
