@@ -28,7 +28,7 @@ module cordic_accelerator (
     output reg            cordic_out
 );
 //welcome to states brother
-reg [1:0] state;
+reg state;
 
 localparam IDLE    = 1'b0,
            EXECUTE = 1'b1;
@@ -40,9 +40,11 @@ reg [4:0] counter; //for 32 total iterations, usually 16 tho
 
 //welcome to combinational logic brother
 always @(*) begin
+    in_x = 16'd0;
+    in_y = 16'd0;
     case (cordic_x_sel)
-        2'b00: ix_x = `CORDIC_K
-        2'b01: ix_x = VAL1;
+        2'b00: in_x = `CORDIC_K
+        2'b01: in_x = VAL1;
         2'b10: in_x = VAL2;
     endcase
     case (cordic_y_sel) 
