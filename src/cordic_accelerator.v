@@ -32,25 +32,26 @@ localparam IDLE    = 1'b0,
 
 //general purpose registers
 reg signed [19:0] OP_A, OP_B, OP_C, atan_val; //to calculate and stuff
+reg [15:0] in_x, in_y, in_z;
 reg [4:0] counter; //for 32 total iterations, usually 16 tho
 
 //welcome to combinational logic brother
 always @(*) begin
     case (cordic_x_sel)
-        2'b00: OP_A = `CORDIC_K
-        2'b01: OP_A[19:4] = VAL1;
-        2'b10: OP_A[19:4] = VAL2;
+        2'b00: ix_x = `CORDIC_K
+        2'b01: ix_x[19:4] = VAL1;
+        2'b10: in_x[19:4] = VAL2;
     endcase
     case (cordic_y_sel) 
-        2'b00: OP_B = 20'd0;
-        2'b01: OP_B[19:4] = VAL1;
-        2'b10: OP_B[19:4] = VAL2;
+        2'b00: in_y = 20'd0;
+        2'b01: in_y[19:4] = VAL1;
+        2'b10: in_y[19:4] = VAL2;
     endcase
     case (cordic_z_sel)
-        2'b00: OP_C = 20'd0;
-        2'b01: OP_C = VAL1;
-        2'b10: OP_C = VAL2;
-        2'b11: OP_C = VAL3;
+        2'b00: in_z = 20'd0;
+        2'b01: in_z = VAL1;
+        2'b10: in_z = VAL2;
+        2'b11: in_z = VAL3;
     endcase
     case (counter[3:0])
         4'd0:    atan_val = 20'sh20000; // 45.000 deg
