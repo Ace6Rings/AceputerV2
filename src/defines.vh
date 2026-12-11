@@ -40,19 +40,23 @@
 `define ALU_ASR 4'hA
 
 //ACCEL
-`define CORDIC_ACCEL  2'h0;
+`define CORDIC_ACCEL  2'h0
 //2 bits reserved for id, but rn theres only one accelerator. [1:0]
 
 //CORDIC
 //circles n shi
-`define CORDIC_SINCOS  4'h0;
-`define CORDIC_ATAN    4'h1;
-`define CORDIC_MAG     4'h2;
-`define CORDIC_ROT     4'h3;
+`define CORDIC_SINCOS  4'h0
+`define CORDIC_ATAN    4'h1
+`define CORDIC_MAG     4'h2
+`define CORDIC_ROT     4'h3
 
 //multiply and divide
-`define CORDIC_MUL  4'h4;
-`define CORDIC_DIV  4'h5;
+`define CORDIC_MUL  4'h4
+`define CORDIC_DIV  4'h5
+
+//welcome to K
+`define K 16'h26DD
+
 
 // Flags
 `define FLAG_Z 2'b00

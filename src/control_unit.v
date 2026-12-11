@@ -63,8 +63,16 @@ always @(*) begin
     alu_op       = 4'd0;
     alu_b_sel    = 2'd0;
     reg_wr_sel   = 2'd0;
-    
 
+    //accel
+    cordic_linear   = 1'd0;
+    cordic_vector   = 1'd0;
+    cordic_scale_k  = 1'd0;
+    cordic_x_sel    = 2'd0;
+    cordic_y_sel    = 2'd0;    
+    cordic_z_sel    = 2'd0;
+    cordic_res1_sel = 2'd0;
+    cordic_res2_sel = 2'd0;
     case (opcode)
     `OP_CTRL:  begin
         case (sub_op)
