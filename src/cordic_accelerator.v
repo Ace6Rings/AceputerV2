@@ -36,13 +36,14 @@ reg [4:0] counter; //for 32 total iterations, usually 16 tho
 
 
 always @(posedge clk) begin
+    if (!rst_n) begin
+        //reset 
+    end
     case (state)
         IDLE: begin
             //do nothing
             if (cordic_en == 1'b1) begin
                 
-
-
             end
 
         end
