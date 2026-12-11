@@ -4,7 +4,7 @@
 //OPCODES
 
 // [31:30] OPCODE, [29:26] SUB_OPCODE, [25:22] RD, [21:18] RS1, [17:14] RS2, [13:0] IMMEDIATES
-
+//also [1:0] is the accelerator id 
 
 // opcodes
 `define OP_CTRL      2'b00
@@ -39,8 +39,11 @@
 `define ALU_SHR 4'h9
 `define ALU_ASR 4'hA
 
-//CODIC ACCEL
+//ACCEL
+`define CORDIC_ACCEL  2'h0;
+//2 bits reserved for id, but rn theres only one accelerator. [1:0]
 
+//CORDIC
 //circles n shi
 `define CORDIC_SINCOS  4'h0;
 `define CORDIC_ATAN    4'h1;

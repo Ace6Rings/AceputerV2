@@ -1,26 +1,38 @@
 `default_nettype none
 `include "defines.vh"
 module Control_Unit (
-    input  wire [31:0] instruction,
-    input  wire [3:0]   curr_flags,
-
-    output reg           reg_write, 
-    output reg  [1:0]   reg_wr_sel, //00 is alu_result, 01 imm16, 10 sramout, 11 return address
-    //output reg             alui_en,
-    output reg              alu_en,
-    output reg            mem_read, 
-    output reg           mem_write,
-    output reg          flag_write,
-    output reg        branch_taken,
-    output reg        branch_instr, //used to show that there was a branch instruction but condition is not fulfilled.
-    output reg              is_jal,
-    output reg             is_jalr,
-    output reg              is_out,
-    output reg             is_halt,
-    output reg            is_accel,
-    output reg [3:0]        alu_op,
-    output reg [1:0]     alu_b_sel //00 is none, 01 is rs2, 10 is imm14, 11 is imm16
+    input  wire [31:0]   instruction,
+    input  wire [3:0]     curr_flags,
+    //data 
+    output reg             reg_write, 
+    output reg [1:0]      reg_wr_sel, //00 is alu_result, 01 imm16, 10 sramout, 11 return address
+    output reg              mem_read, 
+    output reg             mem_write,
+    output reg            flag_write,
+    output reg          branch_taken,
+    output reg          branch_instr, //used to show that there was a branch instruction but condition is not fulfilled.
+    output reg                is_jal,
+    output reg               is_jalr,
+    output reg                is_out,
+    output reg               is_halt,
+    //alu
+    output reg                alu_en,
+    output reg [3:0]          alu_op,
+    output reg [1:0]       alu_b_sel, //00 is none, 01 is rs2, 10 is imm14, 11 is imm16
+    //accel
+    output reg              is_accel, 
+    output reg [1:0]        accel_id, //it is defined in defines.vh. 2'b00 = cordic
+    
+    output reg             is_linear,
+    output reg             is_vector,
+    output reg               scale_k,
+    output reg [1:0]    cordic_x_sel,
+    output reg [1:0]    cordic_y_sel,
+    output reg [1:0]    cordic_z_sel,
+    output reg [1:0] cordic_res1_sel,
+    output reg [1:0] cordic_res2_sel,
 );
+
 
 //opcodes
 wire [1:0] opcode;
@@ -29,6 +41,7 @@ wire [3:0] jump_cond;
 assign jump_cond = instruction [25:22]; //for branch only
 assign opcode = instruction[31:30];
 assign sub_op = instruction[29:26];
+assign accel_id = instruction[1:0];
 
 //source and destination registers. for opcode = alu
 
@@ -143,6 +156,33 @@ always @(*) begin
     end
     `OP_ACCEL: begin
         is_accel = 1'b1;
+        case (accel_id)
+            `CORDIC_ACCEL: begin
+                reg_write = 1'b1;
+                case (sub_op)
+                    CORDIC_SINCOS: begin
+                        
+                    end
+                    CORDIC_ATAN: begin
+
+                    end
+                    CORDIC_MAG: begin
+                    
+                    end
+                    CORDIC_ROT: begin
+
+                    end
+                    CORDIC_MUL: begin
+                        flag_write = 1'b1;
+                    end
+                    CORDIC_DIV: begin
+                        flag_write = 1'b1;
+                    end
+                endcase
+                
+            end
+
+        endcase
     end  
     endcase
 end
