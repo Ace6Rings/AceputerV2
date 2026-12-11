@@ -45,8 +45,16 @@ assign accel_id = instruction[1:0];
 
 //source and destination registers. for opcode = alu
 
+//accel
+localparam [1:0]     K = 2'b00,
+                  val1 = 2'b01,
+                  val2 = 2'b10,
+                  none = 2'b11;
 
-
+localparam [1:0] sel_x = 2'b00,
+                 sel_y = 2'b01,
+                 sel_z = 2'b10;
+                 
 always @(*) begin
     reg_write    = 1'b0;
     flag_write   = 1'b0;
@@ -169,7 +177,9 @@ always @(*) begin
                 reg_write = 1'b1;
                 case (sub_op)
                     `CORDIC_SINCOS: begin
-                        
+                        cordic_x_sel = K; //set to K
+                        cordic_z_sel = val1;
+                        cordic_res1_sel = 
                     end
                     `CORDIC_ATAN: begin
 
