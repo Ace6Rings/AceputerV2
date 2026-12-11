@@ -20,17 +20,17 @@ module Control_Unit (
     output reg [3:0]          alu_op,
     output reg [1:0]       alu_b_sel, //00 is none, 01 is rs2, 10 is imm14, 11 is imm16
     //accel
-    output reg              is_accel, 
+    output wire             is_accel, 
     output reg [1:0]        accel_id, //it is defined in defines.vh. 2'b00 = cordic
     
-    output reg             is_linear,
-    output reg             is_vector,
-    output reg               scale_k,
+    output reg         cordic_linear,
+    output reg         cordic_vector,
+    output reg        cordic_scale_k,
     output reg [1:0]    cordic_x_sel,
     output reg [1:0]    cordic_y_sel,
     output reg [1:0]    cordic_z_sel,
     output reg [1:0] cordic_res1_sel,
-    output reg [1:0] cordic_res2_sel,
+    output reg [1:0] cordic_res2_sel
 );
 
 
@@ -160,22 +160,22 @@ always @(*) begin
             `CORDIC_ACCEL: begin
                 reg_write = 1'b1;
                 case (sub_op)
-                    CORDIC_SINCOS: begin
+                    `CORDIC_SINCOS: begin
                         
                     end
-                    CORDIC_ATAN: begin
+                    `CORDIC_ATAN: begin
 
                     end
-                    CORDIC_MAG: begin
+                    `CORDIC_MAG: begin
                     
                     end
-                    CORDIC_ROT: begin
+                    `CORDIC_ROT: begin
 
                     end
-                    CORDIC_MUL: begin
+                    `CORDIC_MUL: begin
                         flag_write = 1'b1;
                     end
-                    CORDIC_DIV: begin
+                    `CORDIC_DIV: begin
                         flag_write = 1'b1;
                     end
                 endcase
