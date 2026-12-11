@@ -171,48 +171,46 @@ always @(*) begin
         reg_write  = (sub_op != `ALU_CMP);
     end
     `OP_ACCEL: begin
-        is_accel = 1'b1;
-        case (accel_id)
-            `CORDIC_ACCEL: begin
-                reg_write = 1'b1;
-                case (sub_op)
-                    `CORDIC_SINCOS: begin
-                        cordic_x_sel = K; //set to K
-                        cordic_z_sel = val1;
-                        cordic_res1_sel = sel_x;
-                        cordic_res2_sel = sel_y;
-                    end
-                    `CORDIC_ATAN: begin
-                        cordic_vec = 1'b1;
-                        cordic_x_sel = val1;
-                        cordic_y_sel = val2;
-                        cordic_z_sel = none;
-                        cordic_res1_sel = sel_z;
-                        cordic_res2_sel = sel_x;
-                    end
-                    `CORDIC_MAG: begin
-                        cordic_vector   = 1'b1;
-                        cordic_scale_k  = 1'b1;
-                        cordic_x_sel    = sel_x;
-                        cordic_res2_sel = sel_z;
-                    end
-                    `CORDIC_ROT: begin
-                        cordic_vec     = 1'b1;
-                        cordic_scale_k = 1;
-                        
-                    end
-                    `CORDIC_MUL: begin
-                        flag_write = 1'b1;
-                    end
-                    `CORDIC_DIV: begin
-                        flag_write = 1'b1;
-                    end
-                endcase
-                
-            end
-
-        endcase
-    end  
+    is_accel = 1'b1;
+    case (accel_id)
+        `CORDIC_ACCEL: begin
+            reg_write = 1'b1;
+            case (sub_op)
+                `CORDIC_SINCOS: begin
+                    cordic_x_sel = K; //set to K
+                    cordic_z_sel = val1;
+                    cordic_res1_sel = sel_x;
+                    cordic_res2_sel = sel_y;
+                end
+                `CORDIC_ATAN: begin
+                    cordic_vec = 1'b1;
+                    cordic_x_sel = val1;
+                    cordic_y_sel = val2;
+                    cordic_z_sel = none;
+                    cordic_res1_sel = sel_z;
+                    cordic_res2_sel = sel_x;
+                end
+                `CORDIC_MAG: begin
+                    cordic_vector   = 1'b1;
+                    cordic_scale_k  = 1'b1;
+                    cordic_x_sel    = sel_x;
+                    cordic_res2_sel = sel_z;
+                end
+                `CORDIC_ROT: begin
+                    cordic_vec     = 1'b1;
+                    cordic_scale_k = 1;
+                    
+                end
+                `CORDIC_MUL: begin
+                    flag_write = 1'b1;
+                end
+                `CORDIC_DIV: begin
+                    flag_write = 1'b1;
+                end
+            endcase
+        end
+    endcase
+    end
     endcase
 end
 endmodule
