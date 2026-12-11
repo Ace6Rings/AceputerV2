@@ -31,7 +31,7 @@ localparam IDLE    = 1'b0,
            EXECUTE = 1'b1;
 
 //general purpose registers
-reg signed [19:0] OP_A, OP_B, OP_C; //to calculate and stuff
+reg signed [19:0] OP_A, OP_B, OP_C, atan_val; //to calculate and stuff
 reg [4:0] counter; //for 32 total iterations, usually 16 tho
 
 //welcome to combinational logic brother
@@ -52,7 +52,25 @@ always @(*) begin
         2'b10: OP_C = VAL2;
         2'b11: OP_C = VAL3;
     endcase
-
+    case (counter[3:0])
+        4'd0:    atan_val = 20'sh20000; // 45.000 deg
+        4'd1:    atan_val = 20'sh12E40; // 26.565 deg
+        4'd2:    atan_val = 20'sh09FB4; // 14.036 deg
+        4'd3:    atan_val = 20'sh05111; //  7.125 deg
+        4'd4:    atan_val = 20'sh028B1; //  3.576 deg
+        4'd5:    atan_val = 20'sh0145D; //  1.790 deg
+        4'd6:    atan_val = 20'sh00A2F; //  0.895 deg
+        4'd7:    atan_val = 20'sh00518; //  0.448 deg
+        4'd8:    atan_val = 20'sh0028C; //  0.224 deg
+        4'd9:    atan_val = 20'sh00146; //  0.112 deg
+        4'd10:   atan_val = 20'sh000A3; //  0.056 deg
+        4'd11:   atan_val = 20'sh00051; //  0.028 deg
+        4'd12:   atan_val = 20'sh00029; //  0.014 deg
+        4'd13:   atan_val = 20'sh00014; //  0.007 deg
+        4'd14:   atan_val = 20'sh0000A; //  0.003 deg
+        4'd15:   atan_val = 20'sh00005; //  0.002 deg
+        default: atan_val = 20'sh00000;
+    endcase
 end
 
 
