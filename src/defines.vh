@@ -40,7 +40,7 @@
 `define ALU_ASR 4'hA
 
 //ACCEL
-`define CORDIC_ACCEL  2'h0
+`define CORDIC_ACCEL  2'b00
 //2 bits reserved for id, but rn theres only one accelerator. [1:0]
 
 //CORDIC
@@ -55,7 +55,7 @@
 `define CORDIC_DIV  4'h5
 
 //welcome to K
-`define K 16'h26DD
+`define CORDIC_K 16'h26DD
 
 
 // Flags
