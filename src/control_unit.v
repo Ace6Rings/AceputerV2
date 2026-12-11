@@ -31,7 +31,7 @@ module Control_Unit (
     output reg [1:0]    cordic_z_sel,
     output reg [1:0] cordic_res1_sel,
     output reg [1:0] cordic_res2_sel
-);
+);re
 
 
 //opcodes
