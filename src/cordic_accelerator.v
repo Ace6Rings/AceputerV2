@@ -19,7 +19,10 @@ module cordic_accelerator (
     input wire [1:0]    cordic_y_sel,
     input wire [1:0]    cordic_z_sel,
     input wire [1:0] cordic_res1_sel,
-    input wire [1:0] cordic_res2_sel
+    input wire [1:0] cordic_res2_sel,
+
+    output reg            cordic_rdy,
+    output reg            cordic_out,
 );
 //welcome to states brother
 reg [1:0] state;
@@ -28,7 +31,7 @@ localparam IDLE    = 1'b0,
            EXECUTE = 1'b1;
 
 //general purpose registers
-reg [19:0] OP_A, OP_B, OP_C; //to calculate and stuff
+reg signed [19:0] OP_A, OP_B, OP_C; //to calculate and stuff
 reg [4:0] counter; //for 32 total iterations, usually 16 tho
 
 
