@@ -1,3 +1,6 @@
+`default_nettype none
+`include "defines.vh"
+
 module cordic_accelerator (
     //operands and outputs
     input wire         clk,
@@ -22,7 +25,7 @@ module cordic_accelerator (
     input wire [1:0] cordic_res2_sel,
 
     output reg            cordic_rdy,
-    output reg            cordic_out,
+    output reg            cordic_out
 );
 //welcome to states brother
 reg [1:0] state;
@@ -39,16 +42,16 @@ reg [4:0] counter; //for 32 total iterations, usually 16 tho
 always @(*) begin
     case (cordic_x_sel)
         2'b00: ix_x = `CORDIC_K
-        2'b01: ix_x[19:4] = VAL1;
-        2'b10: in_x[19:4] = VAL2;
+        2'b01: ix_x = VAL1;
+        2'b10: in_x = VAL2;
     endcase
     case (cordic_y_sel) 
-        2'b00: in_y = 20'd0;
-        2'b01: in_y[19:4] = VAL1;
-        2'b10: in_y[19:4] = VAL2;
+        2'b00: in_y = 16'd0;
+        2'b01: in_y = VAL1;
+        2'b10: in_y = VAL2;
     endcase
     case (cordic_z_sel)
-        2'b00: in_z = 20'd0;
+        2'b00: in_z = 16'd0;
         2'b01: in_z = VAL1;
         2'b10: in_z = VAL2;
         2'b11: in_z = VAL3;
@@ -82,21 +85,20 @@ always @(posedge clk) begin
     if (!rst_n) begin
         //reset 
     end
+    else begin
     case (state)
         IDLE: begin
             //do nothing
             if (cordic_en == 1'b1) begin
-                
             end
-
         end
-
-
-
     endcase
+    end
+    
 
 
 end
+
 
 
 endmodule
