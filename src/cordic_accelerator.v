@@ -34,6 +34,30 @@ localparam IDLE    = 1'b0,
 reg signed [19:0] OP_A, OP_B, OP_C; //to calculate and stuff
 reg [4:0] counter; //for 32 total iterations, usually 16 tho
 
+//welcome to combinational logic brother
+always @(*) begin
+    case (cordic_x_sel)
+        2'b00: OP_A = `CORDIC_K
+        2'b01: OP_A[19:4] = VAL1;
+        2'b10: OP_A[19:4] = VAL2;
+    endcase
+    case (cordic_y_sel) 
+        2'b00: OP_B = 20'd0;
+        2'b01: OP_B[19:4] = VAL1;
+        2'b10: OP_B[19:4] = VAL2;
+    endcase
+    case (cordic_z_sel)
+        2'b00: OP_C = 20'd0;
+        2'b01: OP_C = VAL1;
+        2'b10: OP_C = VAL2;
+        2'b11: OP_C = VAL3;
+    endcase
+
+end
+
+
+
+
 
 always @(posedge clk) begin
     if (!rst_n) begin
