@@ -49,7 +49,7 @@ always @(*) begin
     in_x = 16'd0;
     in_y = 16'd0;
     case (cordic_x_sel)
-        2'b00: in_x = `CORDIC_K
+        2'b00: in_x = `CORDIC_K;
         2'b01: in_x = VAL1;
         2'b10: in_x = VAL2;
     endcase
@@ -83,8 +83,8 @@ always @(*) begin
         4'd15:   atan_val = 20'sh00005; //  0.002 deg
         default: atan_val = 20'sh00000;
     endcase
-    x_shift = OP_A >>> counter[3:0]
-    y_shift = OP_B >>> counter[3:0]
+    x_shift = OP_A >>> counter[3:0];
+    y_shift = OP_B >>> counter[3:0];
     if (!lat_vector) begin
         dir_pos = ~OP_C[19];
     end
@@ -116,6 +116,24 @@ always @(posedge clk) begin
         IDLE: begin
             //do nothing
             if (cordic_en == 1'b1) begin
+                lat_linear  <= cordic_linear;
+                lat_vector  <= cordic_vector;
+                lat_scale_k <= cordic_scale_k;
+                if (!cordic_vector) begin
+                    if (in_z[15] ^ in_z[14] == 1'b1) begin
+                        OP_A[19:4] <= ~in_x;
+                        OP_B[19:4] <= ~in_y;
+                        OP_C[19:4] <= {~in_z[15], in_z[14:0]};
+                    end
+                    else begin
+                        OP_A[19:4] <= in_x;
+                        OP_B[19:4] <= in_y;
+                        OP_C[19:4] <= in_z;
+                    end
+                end
+                if (cordic_vector == 1'b1) begin
+                    if (in_x[15])
+                
             end
         end
     endcase
