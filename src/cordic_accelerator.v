@@ -101,6 +101,9 @@ always @(*) begin
         next_y = OP_B - x_shift;
         next_z = OP_C + atan_val;
     end
+    round_x = next_x + 20'sd8;
+    round_y = next_y + 20'sd8;
+    round_z = next_z + 20'sd8;
 end
 
 
@@ -109,43 +112,84 @@ end
 
 always @(posedge clk) begin
     if (!rst_n) begin
-        //reset 
+        state        <= IDLE;
+        cordic_rdy   <= 1'b1;
+        cordic_out   <= 1'b0;
+        counter      <= 5'd0;
+        OP_A         <= 20'd0;
+        OP_B         <= 20'd0;
+        OP_C         <= 20'd0;
+        OUT_A        <= 16'd0;
+        OUT_B        <= 16'd0;
+        lat_linear   <= 1'd0;
+        lat_vector   <= 1'd0;
+        lat_res1_sel <= 2'd0;
+        lat_res2_sel <= 2'd0;
+        lat_scale_k  <= 2'd0;
+
     end
     else begin
-    case (state)
-        IDLE: begin
-            //do nothing
-            if (cordic_en == 1'b1) begin
-                lat_linear  <= cordic_linear;
-                lat_vector  <= cordic_vector;
-                lat_scale_k <= cordic_scale_k;
-                if (!cordic_vector) begin
-                    if ((in_z[15] ^ in_z[14]) == 1'b1) begin
-                        OP_A[19:4] <= $signed({in_x, 4'b0000});
-                        OP_B[19:4] <= $signed({in_y, 4'b0000});
-                        OP_C[19:4] <= {~in_z[15], in_z[14:0]};
+        cordic_out <= 1'b0;
+        case (state)
+            IDLE: begin
+                //do nothing
+                if (cordic_en == 1'b1) begin
+                    lat_linear  <= cordic_linear;
+                    lat_vector  <= cordic_vector;
+                    lat_scale_k <= cordic_scale_k;
+                    if (!cordic_vector) begin
+                        if ((in_z[15] ^ in_z[14]) == 1'b1) begin
+                            OP_A <= -$signed({in_x, 4'b0000});
+                            OP_B <= -$signed({in_y, 4'b0000});
+                            OP_C <= {~in_z[15], in_z[14:0], 4'b0000};
+                        end
+                        else begin
+                            OP_A <= $signed({in_x, 4'b0000});
+                            OP_B <= $signed({in_y, 4'b0000});
+                            OP_C <= {in_z, 4'b0000};
+                        end
                     end
-                    else begin
-                        OP_A[19:4] <= $signed({in_x, 4'b0000});
-                        OP_B[19:4] <= $signed({in_x, 4'b0000});
-                        OP_C[19:4] <= in_z;
-                    end
-                end
-                if (cordic_vector == 1'b1) begin
-                    if (in_x[15]) begin
-                        OP_A <= -$signed({in_x, 4'b0000});
-                        OP_B <= -$signed({in_y, 4'b0000});
-                        OP_C <= 20'sh80000; 
-                    end
-                    else begin
-                        OP_A <= $signed({in_x, 4'b0000});
-                        OP_B <= $signed({in_y, 4'b0000});
-                        OP_C <= $signed({in_z, 4'b0000});
+                    if (cordic_vector == 1'b1) begin
+                        if (in_x[15]) begin
+                            OP_A <= -$signed({in_x, 4'b0000});
+                            OP_B <= -$signed({in_y, 4'b0000});
+                            OP_C <= 20'sh80000; 
+                        end
+                        else begin
+                            OP_A <= $signed({in_x, 4'b0000});
+                            OP_B <= $signed({in_y, 4'b0000});
+                            OP_C <= $signed({in_z, 4'b0000});
+                        end
                     end
                 end
             end
-        end
-    endcase
+
+            EXECUTE: begin
+                OP_A <= next_x;
+                OP_B <= next_y;
+                OP_C <= next_z;
+
+                if (counter == 5'd15) begin
+                    case (lat_res1_sel)
+                        2'b00: OUT_A <= round_x[19:4];
+                        2'b01: OUT_A <= round_y[19:4];
+                        2'b10: OUT_A <= round_z[19:4];
+                        2'b11: OUT_A <= 16'd0;
+                    endcase
+                    case (lat_res2_sel)
+                        2'b00: OUT_B <= round_x[19:4];
+                        2'b01: OUT_B <= round_y[19:4];
+                        2'b10: OUT_B <= round_z[19:4];
+                        2'b11: OUT_B <= 16'd0;
+                    endcase
+                    cordic_out <= 1'b1;
+                    cordic_rdy <= 1'b1;
+                    state      <= IDLE;
+                end else begin
+                    counter <= counter + 5'd1;
+                end
+            end
+        endcase
     end
 end
 
