@@ -132,6 +132,7 @@ always @(posedge clk) begin
         OUT_A        <= 16'd0;
         OUT_B        <= 16'd0;
         cordic_flags <= 4'b0000;
+        saved_atan   <= 16'd0;
         lat_linear   <= 1'd0;
         lat_vector   <= 1'd0;
         lat_res1_sel <= 2'd0;
@@ -148,28 +149,30 @@ always @(posedge clk) begin
                     lat_linear  <= cordic_linear;
                     lat_vector  <= cordic_vector;
                     lat_scale_k <= cordic_scale_k;
-                    if (!cordic_vector) begin
-                        if ((in_z[15] ^ in_z[14]) == 1'b1) begin
-                            OP_A <= -$signed({in_x, 4'b0000});
-                            OP_B <= -$signed({in_y, 4'b0000});
-                            OP_C <=  $signed({~in_z[15], in_z[14:0], 4'b0000});
+                    if (!cordic_linear) begin
+                        if (!cordic_vector) begin
+                            if ((in_z[15] ^ in_z[14]) == 1'b1) begin
+                                OP_A <= -$signed({in_x, 4'b0000});
+                                OP_B <= -$signed({in_y, 4'b0000});
+                                OP_C <=  $signed({~in_z[15], in_z[14:0], 4'b0000});
+                            end
+                            else begin
+                                OP_A <= $signed({in_x, 4'b0000});
+                                OP_B <= $signed({in_y, 4'b0000});
+                                OP_C <= $signed({in_z, 4'b0000});
+                            end
                         end
                         else begin
-                            OP_A <= $signed({in_x, 4'b0000});
-                            OP_B <= $signed({in_y, 4'b0000});
-                            OP_C <= $signed({in_z, 4'b0000});
-                        end
-                    end
-                    if (cordic_vector == 1'b1) begin
-                        if (in_x[15]) begin
-                            OP_A <= -$signed({in_x, 4'b0000});
-                            OP_B <= -$signed({in_y, 4'b0000});
-                            OP_C <= 20'sh80000; 
-                        end
-                        else begin
-                            OP_A <= $signed({in_x, 4'b0000});
-                            OP_B <= $signed({in_y, 4'b0000});
-                            OP_C <= $signed({in_z, 4'b0000});
+                            if (in_x[15]) begin
+                                OP_A <= -$signed({in_x, 4'b0000});
+                                OP_B <= -$signed({in_y, 4'b0000});
+                                OP_C <= 20'sh80000;
+                            end
+                            else begin
+                                OP_A <= $signed({in_x, 4'b0000});
+                                OP_B <= $signed({in_y, 4'b0000});
+                                OP_C <= $signed({in_z, 4'b0000});
+                            end
                         end
                     end
                     if (cordic_linear && !cordic_vector) begin
@@ -183,7 +186,7 @@ always @(posedge clk) begin
                             OUT_B <= 16'd0;
                             cordic_out <= 1'b1;
                             cordic_rdy <= 1'd1;
-                            cordic_flags <= 4'b1010;
+                            cordic_flags <= 4'b1001;
                         end
                         else if (in_x[15] == 1'b1) begin
                             OP_A <= -$signed({in_x, 4'b0000});
