@@ -24,6 +24,7 @@ module cordic_accelerator (
     input wire [1:0] cordic_res1_sel,
     input wire [1:0] cordic_res2_sel,
 
+    output reg [3:0]    cordic_flags,
     output reg            cordic_rdy,
     output reg            cordic_out
 );
@@ -37,17 +38,18 @@ localparam IDLE    = 1'b0,
            EXECUTE = 1'b1;
 
 //general purpose registers
-reg signed [19:0] OP_A, OP_B, OP_C, atan_val; //to calculate and stuff
-reg signed [19:0] next_x, next_y, next_z, x_shift, y_shift;
+reg signed [19:0] OP_A, OP_B, OP_C, atan_val, z_step; //to calculate and stuff
+reg signed [19:0] next_x, next_y, next_z, x_shift, y_shift, round_x, round_y, round_z;
 reg dir_pos; //1 = positive, 0 = negative;
-reg [15:0] in_x, in_y, in_z;
-
+reg [15:0] in_x, in_y, in_z, saved_atan;
 reg [4:0] counter; //for 32 total iterations, usually 16 tho
+reg eff_linear, eff_vector;
 
 //welcome to combinational logic brother
 always @(*) begin
     in_x = 16'd0;
     in_y = 16'd0;
+    in_z = 16'd0;
     case (cordic_x_sel)
         2'b00: in_x = `CORDIC_K;
         2'b01: in_x = VAL1;
@@ -104,6 +106,20 @@ always @(*) begin
     round_x = next_x + 20'sd8;
     round_y = next_y + 20'sd8;
     round_z = next_z + 20'sd8;
+    eff_linear = lat_linear | counter[4];
+    eff_vector = counter[4] ? 1'b0 : lat_vector;
+    dir_pos = (!eff_vector) ? ~OP_C[19] : OP_B[19];
+    z_step = eff_linear ? (20'sh40000 >>> counter[3:0]) : atan_val;
+    if (dir_pos == 1'b1) begin
+        next_x = eff_linear ? OP_A : (OP_A - y_shift);
+        next_y = OP_B + x_shift;
+        next_z = OP_C - z_step;
+    end 
+    else begin
+        next_x = eff_linear ? OP_A : (OP_A - y_shift);
+        next_y = OP_B - x_shift;
+        next_z = OP_C + z_step;
+    end
 end
 
 
@@ -125,7 +141,7 @@ always @(posedge clk) begin
         lat_vector   <= 1'd0;
         lat_res1_sel <= 2'd0;
         lat_res2_sel <= 2'd0;
-        lat_scale_k  <= 2'd0;
+        lat_scale_k  <= 1'd0;
 
     end
     else begin
@@ -141,12 +157,12 @@ always @(posedge clk) begin
                         if ((in_z[15] ^ in_z[14]) == 1'b1) begin
                             OP_A <= -$signed({in_x, 4'b0000});
                             OP_B <= -$signed({in_y, 4'b0000});
-                            OP_C <= {~in_z[15], in_z[14:0], 4'b0000};
+                            OP_C <=  $signed({~in_z[15], in_z[14:0], 4'b0000})
                         end
                         else begin
                             OP_A <= $signed({in_x, 4'b0000});
                             OP_B <= $signed({in_y, 4'b0000});
-                            OP_C <= {in_z, 4'b0000};
+                            OP_C <= $signed({in_z, 4'b0000});
                         end
                     end
                     if (cordic_vector == 1'b1) begin
@@ -161,6 +177,34 @@ always @(posedge clk) begin
                             OP_C <= $signed({in_z, 4'b0000});
                         end
                     end
+                    if (cordic_linear && !cordic_vector) begin
+                        OP_A <= $signed({in_x, 4'b0000});
+                        OP_B <= $signed({in_y, 4'b0000});
+                        OP_C <= $signed({in_z, 4'b0000});
+                    end
+                    if (cordic_linear && cordic_vector) begin
+                        if (in_x == 16'd0) begin
+                            OUT_A <= 16'd0;
+                            OUT_B <= 16'd0;
+                            cordic_out <= 1'b1;
+                            cordic_rdy <= 1'd1;
+                            cordic_flags <= 4'b1010;
+                        end
+                        else if (in_x[15] == 1'b1) begin
+                            OP_A <= -$signed({in_x, 4'b0000});
+                            OP_B <= -$signed({in_y, 4'b0000});
+                            OP_C <=  20'sd0;
+                        end
+                        else begin
+                            OP_A <= $signed({in_x, 4'b0000});
+                            OP_B <= $signed({in_y, 4'b0000});
+                            OP_C <= $signed({in_z, 4'b0000});
+                        end
+                    state <= EXECUTE;
+                    lat_res1_sel <= cordic_res1_sel;
+                    lat_res2_sel <= cordic_res2_sel;
+                    counter <= 5'd0;
+                    cordic_rdy <= 1'b0;
                 end
             end
 
@@ -170,24 +214,44 @@ always @(posedge clk) begin
                 OP_C <= next_z;
 
                 if (counter == 5'd15) begin
-                    case (lat_res1_sel)
-                        2'b00: OUT_A <= round_x[19:4];
-                        2'b01: OUT_A <= round_y[19:4];
-                        2'b10: OUT_A <= round_z[19:4];
-                        2'b11: OUT_A <= 16'd0;
-                    endcase
-                    case (lat_res2_sel)
-                        2'b00: OUT_B <= round_x[19:4];
-                        2'b01: OUT_B <= round_y[19:4];
-                        2'b10: OUT_B <= round_z[19:4];
-                        2'b11: OUT_B <= 16'd0;
-                    endcase
+                    if (lat_scale_k == 1'b1) begin
+                        saved_atan <= round_z[19:4];
+                        OP_A <= next_x;
+                        OP_B <= 20'sd0;
+                        OP_C <= $signed({`CORDIC_K, 4'b0000})
+                        counter <= 5'd16;
+                    end
+                    else (!lat_scale_k) begin
+                        case (lat_res1_sel)
+                            2'b00: OUT_A <= round_x[19:4];
+                            2'b01: OUT_A <= round_y[19:4];
+                            2'b10: OUT_A <= round_z[19:4];
+                            2'b11: OUT_A <= 16'd0;
+                        endcase
+                        case (lat_res2_sel)
+                            2'b00: OUT_B <= round_x[19:4];
+                            2'b01: OUT_B <= round_y[19:4];
+                            2'b10: OUT_B <= round_z[19:4];
+                            2'b11: OUT_B <= 16'd0;
+                        endcase
+                        cordic_out <= 1'b1;
+                        cordic_rdy <= 1'b1;
+                        state      <= IDLE;
+                    end else begin
+                        counter <= counter + 5'd1;
+                    end
+                end
+                if (counter == 5'd31) begin
+                    OUT_A <= round_y[19:4];
+                    OUT_B <= saved_atan;
                     cordic_out <= 1'b1;
                     cordic_rdy <= 1'b1;
-                    state      <= IDLE;
-                end else begin
+                    state <= IDLE;
+                end
+                else begin
                     counter <= counter + 5'd1;
                 end
+            end
             end
         endcase
     end
