@@ -43,15 +43,15 @@
           "orientation": "S"
         },
         "sram_wrapper_inst.sram_inst1": {
-          "location": [370, 45],
-          "orientation": "S"
+          "location": [35, 475],
+          "orientation": "N"
         },
         "sram_wrapper_inst.sram_inst2": {
-          "location": [35, 460],
+          "location": [387, 475],
           "orientation": "N"
         },
         "sram_wrapper_inst.sram_inst3": {
-          "location": [370, 460],
+          "location": [739, 475],
           "orientation": "N"
         }
       },
