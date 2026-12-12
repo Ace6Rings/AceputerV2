@@ -1,26 +1,38 @@
 `default_nettype none
 `include "defines.vh"
 module Control_Unit (
-    input  wire [31:0] instruction,
-    input  wire [3:0]   curr_flags,
-
-    output reg           reg_write, 
-    output reg  [1:0]   reg_wr_sel, //00 is alu_result, 01 imm16, 10 sramout, 11 return address
-    //output reg             alui_en,
-    output reg              alu_en,
-    output reg            mem_read, 
-    output reg           mem_write,
-    output reg          flag_write,
-    output reg        branch_taken,
-    output reg        branch_instr, //used to show that there was a branch instruction but condition is not fulfilled.
-    output reg              is_jal,
-    output reg             is_jalr,
-    output reg              is_out,
-    output reg             is_halt,
-    output reg            is_accel,
-    output reg [3:0]        alu_op,
-    output reg [1:0]     alu_b_sel //00 is none, 01 is rs2, 10 is imm14, 11 is imm16
+    input  wire [31:0]   instruction,
+    input  wire [3:0]     curr_flags,
+    //data 
+    output reg             reg_write, 
+    output reg [1:0]      reg_wr_sel, //00 is alu_result, 01 imm16, 10 sramout, 11 return address
+    output reg              mem_read, 
+    output reg             mem_write,
+    output reg            flag_write,
+    output reg          branch_taken,
+    output reg          branch_instr, //used to show that there was a branch instruction but condition is not fulfilled.
+    output reg                is_jal,
+    output reg               is_jalr,
+    output reg                is_out,
+    output reg               is_halt,
+    //alu
+    output reg                alu_en,
+    output reg [3:0]          alu_op,
+    output reg [1:0]       alu_b_sel, //00 is none, 01 is rs2, 10 is imm14, 11 is imm16
+    //accel
+    output reg              is_accel,
+    output wire [1:0]       accel_id, //it is defined in defines.vh. 2'b00 = cordic
+    
+    output reg         cordic_linear,
+    output reg         cordic_vector,
+    output reg        cordic_scale_k,
+    output reg [1:0]    cordic_x_sel,
+    output reg [1:0]    cordic_y_sel,
+    output reg [1:0]    cordic_z_sel,
+    output reg [1:0] cordic_res1_sel,
+    output reg [1:0] cordic_res2_sel
 );
+
 
 //opcodes
 wire [1:0] opcode;
@@ -29,11 +41,21 @@ wire [3:0] jump_cond;
 assign jump_cond = instruction [25:22]; //for branch only
 assign opcode = instruction[31:30];
 assign sub_op = instruction[29:26];
+assign accel_id = instruction[1:0];
 
 //source and destination registers. for opcode = alu
 
+//accel
+localparam [1:0] K_or_zero = 2'b00,
+                 val1      = 2'b01,
+                 val2      = 2'b10,
+                 val3      = 2'b11;
 
-
+localparam [1:0] sel_x = 2'b00,
+                 sel_y = 2'b01,
+                 sel_z = 2'b10,
+                 sel_zero = 2'b11;
+                 
 always @(*) begin
     reg_write    = 1'b0;
     flag_write   = 1'b0;
@@ -50,8 +72,16 @@ always @(*) begin
     alu_op       = 4'd0;
     alu_b_sel    = 2'd0;
     reg_wr_sel   = 2'd0;
-    
 
+    //accel
+    cordic_linear   = 1'd0;
+    cordic_vector   = 1'd0;
+    cordic_scale_k  = 1'd0;
+    cordic_x_sel    = 2'd0;
+    cordic_y_sel    = 2'd0;    
+    cordic_z_sel    = 2'd0;
+    cordic_res1_sel = 2'd0;
+    cordic_res2_sel = 2'd0;
     case (opcode)
     `OP_CTRL:  begin
         case (sub_op)
@@ -142,8 +172,70 @@ always @(*) begin
         reg_write  = (sub_op != `ALU_CMP);
     end
     `OP_ACCEL: begin
-        is_accel = 1'b1;
-    end  
+    is_accel = 1'b1;
+    case (accel_id)
+        `CORDIC_ACCEL: begin
+            reg_write = 1'b1;
+            case (sub_op)
+                `CORDIC_SINCOS: begin
+                    cordic_x_sel = K_or_zero;
+                    cordic_z_sel = val1;
+                    cordic_res1_sel = sel_x;
+                    cordic_res2_sel = sel_y;
+                end
+                `CORDIC_ATAN: begin
+                    cordic_vector = 1'b1;
+                    cordic_x_sel = val1;
+                    cordic_y_sel = val2;
+                    cordic_z_sel = K_or_zero;
+                    cordic_res1_sel = sel_z;
+                    cordic_res2_sel = sel_x;
+                end
+                `CORDIC_MAG: begin
+                    cordic_vector   = 1'b1;
+                    cordic_scale_k  = 1'b1;
+                    cordic_x_sel    = val1;
+                    cordic_y_sel    = val2;
+                    cordic_res1_sel = sel_x;
+                    cordic_res2_sel = sel_z;
+                end
+                `CORDIC_ROT: begin
+                    cordic_scale_k = 1'b0;
+                    cordic_x_sel = val1;
+                    cordic_y_sel = val2;
+                    cordic_z_sel = val3;
+                    cordic_res1_sel = sel_x;
+                    cordic_res2_sel = sel_y;
+                end
+                `CORDIC_MUL: begin
+                    flag_write = 1'b1;
+                    cordic_linear = 1'b1;
+                    cordic_x_sel = val1;
+                    cordic_z_sel = val2;
+                    cordic_res1_sel = sel_y;
+                    cordic_res2_sel = sel_zero;
+                end
+                `CORDIC_DIV: begin
+                    flag_write = 1'b1;
+                    cordic_linear = 1'b1;
+                    cordic_vector = 1'b1;
+                    cordic_x_sel = val2;
+                    cordic_y_sel = val1;
+                    cordic_res1_sel = sel_z;
+                    cordic_res2_sel = sel_zero;
+                end
+                default: begin
+                    is_accel = 1'b0;
+                    reg_write = 1'b0;
+                end
+            endcase
+        end
+        default: begin
+            is_accel = 1'b0;
+            reg_write = 1'b0;
+        end
+    endcase
+    end
     endcase
 end
 endmodule

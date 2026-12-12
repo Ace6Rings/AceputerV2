@@ -48,6 +48,20 @@ wire is_jalr;
 wire is_out;
 wire is_halt;
 wire is_accel;
+wire [1:0] accel_id;
+wire cordic_linear;
+wire cordic_vector;
+wire cordic_scale_k;
+wire [1:0] cordic_x_sel;
+wire [1:0] cordic_y_sel;
+wire [1:0] cordic_z_sel;
+wire [1:0] cordic_res1_sel;
+wire [1:0] cordic_res2_sel;
+wire [15:0] cordic_out_a;
+wire [15:0] cordic_out_b;
+wire [3:0] cordic_flags;
+wire cordic_rdy;
+wire cordic_out;
 wire [1:0] alu_b_sel;
 wire [15:0] alu_result;
 wire [15:0] alu_val1;
@@ -70,6 +84,15 @@ Control_Unit control_unit_inst (
     .is_out(is_out),
     .is_halt(is_halt),
     .is_accel(is_accel),
+    .accel_id(accel_id),
+    .cordic_linear(cordic_linear),
+    .cordic_vector(cordic_vector),
+    .cordic_scale_k(cordic_scale_k),
+    .cordic_x_sel(cordic_x_sel),
+    .cordic_y_sel(cordic_y_sel),
+    .cordic_z_sel(cordic_z_sel),
+    .cordic_res1_sel(cordic_res1_sel),
+    .cordic_res2_sel(cordic_res2_sel),
     .alu_op(alu_op),
     .alu_b_sel(alu_b_sel)
 );
@@ -89,13 +112,15 @@ ALU alu_inst (
 reg [15:0] PC;
 reg [15:0] register_file [0:15]; //register_file [0] is READ ONLY
 
-wire [3:0] rd, rs1, rs2, cond;
+wire [3:0] rd, rd2, rs1, rs2, rs3, cond;
 wire [13:0] imm14;
 wire [15:0] imm16;
 //basic definitions
 assign rd  = instruction [25:22];
+assign rd2 = instruction [13:10];
 assign rs1 = instruction [21:18];
 assign rs2 = instruction [17:14];
+assign rs3 = instruction [9:6];
 assign cond = instruction[25:22];
 assign imm14 = instruction[13:0];
 assign imm16 = {2'b00, instruction[13:0]};
@@ -131,7 +156,30 @@ localparam [2:0] HALT     = 3'd0, //might be enough? halt can just be held as a 
                  EXECUTE  = 3'd2,
                  TX_WAIT  = 3'd3, //out
                  IDLE     = 3'd4,
-                 MEM_WAIT = 3'd5;
+                 MEM_WAIT = 3'd5,
+                 ACCEL_WAIT = 3'd6;
+
+cordic_accelerator cordic_accelerator_inst (
+    .clk(clk),
+    .rst_n(rst_n),
+    .cordic_en((state == EXECUTE) && is_accel && (accel_id == `CORDIC_ACCEL)),
+    .VAL1(register_file[rs1]),
+    .VAL2(register_file[rs2]),
+    .VAL3(register_file[rs3]),
+    .OUT_A(cordic_out_a),
+    .OUT_B(cordic_out_b),
+    .cordic_linear(cordic_linear),
+    .cordic_vector(cordic_vector),
+    .cordic_scale_k(cordic_scale_k),
+    .cordic_x_sel(cordic_x_sel),
+    .cordic_y_sel(cordic_y_sel),
+    .cordic_z_sel(cordic_z_sel),
+    .cordic_res1_sel(cordic_res1_sel),
+    .cordic_res2_sel(cordic_res2_sel),
+    .cordic_flags(cordic_flags),
+    .cordic_rdy(cordic_rdy),
+    .cordic_out(cordic_out)
+);
 
 always @(posedge clk) begin
     if (!rst_n) begin
@@ -145,7 +193,7 @@ always @(posedge clk) begin
         tx_req <= 1'b0;
     end else begin
     sram_req <= 1'b0;
-    if (state == EXECUTE && flag_write)
+    if (state == EXECUTE && flag_write && !is_accel)
         curr_flags <= next_flags;
 
     case(state)
@@ -184,7 +232,7 @@ always @(posedge clk) begin
                 PC <= imm16;
 
             //alu
-            if (reg_write == 1'b1) begin
+            if (reg_write == 1'b1 && !is_accel) begin
                 case (reg_wr_sel)
                     param_alu_result: begin
                         if (rd != 4'd0)
@@ -240,6 +288,10 @@ always @(posedge clk) begin
                 state <= TX_WAIT;
                 PC <= PC;
             end
+            if (is_accel == 1'b1) begin
+                state <= ACCEL_WAIT;
+                PC <= PC;
+            end
         end
         TX_WAIT: begin
             if (tx_ready == 1'b1 && !tx_req) begin
@@ -256,6 +308,20 @@ always @(posedge clk) begin
             if (sram_dat_rdy) begin
                 if (rd != 4'd0)
                     register_file[rd] <= sram_out;
+                PC <= PC + 16'd1;
+                state <= FETCH;
+            end
+        end
+        ACCEL_WAIT: begin
+            if (accel_id == `CORDIC_ACCEL && cordic_out) begin
+                if (reg_write) begin
+                    if (rd != 4'd0)
+                        register_file[rd] <= cordic_out_a;
+                    if (rd2 != 4'd0)
+                        register_file[rd2] <= cordic_out_b;
+                end
+                if (flag_write)
+                    curr_flags <= cordic_flags;
                 PC <= PC + 16'd1;
                 state <= FETCH;
             end
