@@ -103,8 +103,54 @@ This is where the CPU inputs and outputs stuff. There is nothing else to say her
 This is where it combines all four sram instances into one module, and it is responsible to concatenate its outputs for both reading the instructions and also store/load program values.
 
 
+# Waveforms
+Some cool waveforms to look at
+
+<img width="1650" height="542" alt="Screenshot 2026-12-11 232954" src="https://github.com/user-attachments/assets/b6d93a97-0ad6-43bd-9fee-60b3a6887f5c" />
+
+This shows that QSPI is working.
+
+<img width="1657" height="531" alt="Screenshot 2026-12-11 233056" src="https://github.com/user-attachments/assets/19ac6e92-af9d-4ec6-b370-85ddced154bc" />
+
+Some alu operations.
+
+<img width="1670" height="469" alt="Screenshot 2026-12-11 233346" src="https://github.com/user-attachments/assets/9f50f1c0-7925-46f9-bb4c-4dfbd2842aac" />
+
+The cordic accelerator working. You can see that en is on for 1 cycle, it waits for 16 cycles, then out is held high and theres an output.
 
 
+# Test
+
+Like v1, there is a big helper code thingy. I derived some of the code from there and added stuff that is relevant to this cpu.
+
+### Storing and outputting
+<img width="591" height="245" alt="Screenshot 2026-12-11 230401" src="https://github.com/user-attachments/assets/5d1100fd-1724-4479-9926-25fec22e803b" />
+
+### Branching 
+<img width="571" height="269" alt="Screenshot 2026-12-11 230411" src="https://github.com/user-attachments/assets/70787ee9-dee7-4ed5-a76a-8908845091e5" />
+
+### Memory testing 
+
+<img width="597" height="385" alt="Screenshot 2026-12-11 230423" src="https://github.com/user-attachments/assets/577dfa10-abbe-4023-83da-e7fa59f696de" />
+The entire code is too big to show since the repl window is very small. But the test cases do work.
+
+### Cordic (trig)
+
+<img width="586" height="386" alt="Screenshot 2026-12-11 230436" src="https://github.com/user-attachments/assets/9c6d83aa-1915-43dd-84aa-8c30e523782b" />
+
+### Cordic (linear)
+<img width="571" height="355" alt="Screenshot 2026-12-11 230445" src="https://github.com/user-attachments/assets/851f9c24-86df-477b-9f84-22182cbbd798" />
+Same thing as memory testing, but it does work correctly.
+
+
+
+# Future developments
+
+Optimize silicon space
+
+Add hyperbolic capabilities to the Cordic Accelerator
+
+Maybe add a gpu?
 
 
 
