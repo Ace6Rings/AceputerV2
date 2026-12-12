@@ -120,27 +120,33 @@ always @(posedge clk) begin
                 lat_vector  <= cordic_vector;
                 lat_scale_k <= cordic_scale_k;
                 if (!cordic_vector) begin
-                    if (in_z[15] ^ in_z[14] == 1'b1) begin
-                        OP_A[19:4] <= ~in_x;
-                        OP_B[19:4] <= ~in_y;
+                    if ((in_z[15] ^ in_z[14]) == 1'b1) begin
+                        OP_A[19:4] <= $signed({in_x, 4'b0000});
+                        OP_B[19:4] <= $signed({in_y, 4'b0000});
                         OP_C[19:4] <= {~in_z[15], in_z[14:0]};
                     end
                     else begin
-                        OP_A[19:4] <= in_x;
-                        OP_B[19:4] <= in_y;
+                        OP_A[19:4] <= $signed({in_x, 4'b0000});
+                        OP_B[19:4] <= $signed({in_x, 4'b0000});
                         OP_C[19:4] <= in_z;
                     end
                 end
                 if (cordic_vector == 1'b1) begin
-                    if (in_x[15])
-                
+                    if (in_x[15]) begin
+                        OP_A <= -$signed({in_x, 4'b0000});
+                        OP_B <= -$signed({in_y, 4'b0000});
+                        OP_C <= 20'sh80000; 
+                    end
+                    else begin
+                        OP_A <= $signed({in_x, 4'b0000});
+                        OP_B <= $signed({in_y, 4'b0000});
+                        OP_C <= $signed({in_z, 4'b0000});
+                    end
+                end
             end
         end
     endcase
     end
-    
-
-
 end
 
 
