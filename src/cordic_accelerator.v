@@ -27,6 +27,9 @@ module cordic_accelerator (
     output reg            cordic_rdy,
     output reg            cordic_out
 );
+//latches
+reg lat_linear, lat_vector, lat_scale_k;
+reg [1:0] lat_res1_sel, lat_res2_sel;
 //welcome to states brother
 reg state;
 
@@ -35,7 +38,10 @@ localparam IDLE    = 1'b0,
 
 //general purpose registers
 reg signed [19:0] OP_A, OP_B, OP_C, atan_val; //to calculate and stuff
+reg signed [19:0] next_x, next_y, next_z, x_shift, y_shift;
+reg dir_pos; //1 = positive, 0 = negative;
 reg [15:0] in_x, in_y, in_z;
+
 reg [4:0] counter; //for 32 total iterations, usually 16 tho
 
 //welcome to combinational logic brother
@@ -77,6 +83,24 @@ always @(*) begin
         4'd15:   atan_val = 20'sh00005; //  0.002 deg
         default: atan_val = 20'sh00000;
     endcase
+    x_shift = OP_A >>> counter[3:0]
+    y_shift = OP_B >>> counter[3:0]
+    if (!lat_vector) begin
+        dir_pos = ~OP_C[19];
+    end
+    else begin
+        dir_pos = OP_B[19];
+    end
+    if (dir_pos == 1'b1) begin
+        next_x = OP_A - y_shift;
+        next_y = OP_B + x_shift;
+        next_z = OP_C - atan_val; 
+    end
+    else begin
+        next_x = OP_A + y_shift;
+        next_y = OP_B - x_shift;
+        next_z = OP_C + atan_val;
+    end
 end
 
 
